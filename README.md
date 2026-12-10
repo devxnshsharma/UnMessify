@@ -34,12 +34,8 @@ Students on paid mess plans receive ~₹6,000–₹6,500 credits monthly. Withou
 
 ## Visualiser page
 
-![Image](https://github.com/user-attachments/assets/96d1c788-41a1-4be9-8bbf-20828572c347)
-![Image](https://github.com/user-attachments/assets/016adabf-e4e9-41f5-9625-6f85ba857c07)
-![Image](https://github.com/user-attachments/assets/84a9c815-2b22-4da3-9f3e-299eacc66edc)
-![Image](https://github.com/user-attachments/assets/2a207930-8621-422b-bbbb-65368f927748)
-![Image](https://github.com/user-attachments/assets/dd4c0696-74d7-4757-b970-c04ac4c062e3)
-![Image](https://github.com/user-attachments/assets/4cf77126-b01f-4e27-acfc-afcbc4c31b56)
+<img width="390" height="844" alt="image" src="https://github.com/user-attachments/assets/82923266-ceb8-4377-a720-b27707c0b889" />
+<img width="1440" height="970" alt="image" src="https://github.com/user-attachments/assets/25695b02-912d-41ea-a955-fe37ae2aa7d6" />
 
 ## Architecture
 
