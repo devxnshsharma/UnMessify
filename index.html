@@ -1,762 +1,663 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en-IN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description"
-        content="UNMESSIFY - Smart Paid Mess Credits Planner & Decision Support System for optimizing your mess credit usage">
-    <title>UNMESSIFY | Smart Mess Credits Planner</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-        rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Track your campus mess credits, log meals, and plan what you can spend each day.">
+    <meta name="theme-color" content="#081513">
+    <title>Unmessify · Mess credit tracker</title>
     <link rel="stylesheet" href="styles.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script
-        src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <script defer src="charts.js"></script>
+    <script defer src="app.js"></script>
 </head>
-
 <body>
-    <!-- Header with Status Strip -->
-    <header class="header">
-        <div class="header-brand">
-            <h1 class="logo">
-                <span class="logo-shapes">
-                    <span class="shape circle"></span>
-                    <span class="shape square"></span>
-                    <span class="shape triangle"></span>
-                </span>
-                UN<span class="logo-accent">MESSIFY</span>
-            </h1>
-            <span class="tagline">Smart Mess Credits Planner</span>
-        </div>
-        <div class="status-strip" id="statusStrip" role="status" aria-live="polite">
-            <div class="status-item">
-                <span class="status-label">Total</span>
-                <span class="status-value" id="totalCredits">₹0</span>
-            </div>
-            <div class="status-divider"></div>
-            <div class="status-item">
-                <span class="status-label">Spent</span>
-                <span class="status-value" id="spentCredits">₹0</span>
-            </div>
-            <div class="status-divider"></div>
-            <div class="status-item">
-                <span class="status-label">Remaining</span>
-                <span class="status-value highlight" id="remainingCredits">₹0</span>
-            </div>
-            <div class="status-divider"></div>
-            <div class="risk-badge-container">
-                <span class="risk-badge badge-safe" id="riskBadge"
-                    title="Risk is based on your burn rate vs remaining days">
-                    <span class="risk-icon">●</span>
-                    <span class="risk-text">Safe</span>
-                </span>
-            </div>
+    <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="icon-tray" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="4"/><path d="M13.5 4.5v15m0-7.5H21"/><circle cx="8.4" cy="12" r="2.2"/></symbol>
+        <symbol id="icon-overview" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.3"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.3"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.3"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.3"/></symbol>
+        <symbol id="icon-receipt" viewBox="0 0 24 24"><path d="M5 3.5h14v17l-3-2-4 2-4-2-3 2v-17Zm4 5h6m-6 4h6"/></symbol>
+        <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></symbol>
+        <symbol id="icon-insights" viewBox="0 0 24 24"><path d="M3.5 4v16h17M7 15l4-5 4 2 5-6m-4 0h4v4"/></symbol>
+        <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h9m4 0h3"/><circle cx="12" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+        <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4.5 12h14m-5-5 5 5-5 5"/></symbol>
+        <symbol id="icon-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M8 3.5v4m8-4v4m-12 3h16"/></symbol>
+        <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 1.5"/></symbol>
+        <symbol id="icon-fork" viewBox="0 0 24 24"><path d="M4.5 4v5.5c0 2 1.5 3 3 3s3-1 3-3V4m-3 0v16m12 0V4c-3.5 1.5-4.5 4.5-4.5 8h4.5"/></symbol>
+        <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v2"/></symbol>
+        <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+        <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9 6.5v-3h6v3m-9 0 1 14h10l1-14M10 10v6.5m4-6.5v6.5"/></symbol>
+    </svg>
+    <header class="site-header">
+        <div class="shell header-inner">
+            <a class="wordmark" href="#overview" aria-label="Unmessify home"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-tray"></use></svg></span>Unmessify</a>
+            <nav class="main-nav hidden" id="mainNav" aria-label="Main navigation">
+                <a href="#overview" data-view="overview" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#icon-overview"></use></svg><span>Overview</span></a>
+                <a href="#expenses" data-view="expenses"><svg class="icon" aria-hidden="true"><use href="#icon-receipt"></use></svg><span>Expenses</span></a>
+                <a href="#insights" data-view="insights"><svg class="icon" aria-hidden="true"><use href="#icon-insights"></use></svg><span>Insights</span></a>
+                <a href="#settings" data-view="settings"><svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg><span>Settings</span></a>
+            </nav>
+            <button class="btn btn-primary hidden" id="headerLogButton" type="button" data-log-expense><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>Log expense</button>
         </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="main-container">
-        <!-- Login/Welcome Screen -->
-        <section id="authScreen" class="auth-screen">
-            <!-- Login View (returning users) -->
-            <div class="auth-card glass-card" id="loginView">
-                <div class="auth-header">
-                    <div class="auth-icon">👋</div>
-                    <h2>Welcome back to <span class="brand-text">UNMESSIFY</span></h2>
-                    <p class="auth-tagline">Your mess credits, remembered.</p>
+    <main class="shell main-container">
+        <section class="onboarding" id="authScreen" aria-labelledby="onboardingTitle">
+            <div class="onboarding-hero">
+                <img src="assets/mess-thali.jpg" alt="A stainless steel thali with rice, dal, roti and vegetables">
+                <div class="onboarding-hero-copy">
+                    <p><span class="hero-dot"></span> Campus mess planner</p>
+                    <p class="onboarding-display">Make your credits last.</p>
                 </div>
-                <div class="last-session" id="lastSession">
-                    <span class="session-icon">⏰</span>
-                    <span class="session-text" id="lastActiveText">Last active: --</span>
-                    <span class="session-credits" id="lastCreditsText">You had ₹-- remaining</span>
-                </div>
-                <div class="auth-actions">
-                    <button class="btn btn-primary btn-lg" id="continueGuestBtn">
-                        Continue as Guest →
-                    </button>
-                </div>
-                <div class="auth-divider">
-                    <span>or continue with</span>
-                </div>
-                <div class="auth-future">
-                    <button class="btn btn-secondary btn-future" disabled title="Coming Soon">
-                        📧 Email
-                    </button>
-                    <button class="btn btn-secondary btn-future" disabled title="Coming Soon">
-                        🔗 Google
-                    </button>
-                    <button class="btn btn-secondary btn-future" disabled title="Coming Soon">
-                        🎓 College ID
-                    </button>
-                </div>
-                <p class="auth-note">Guest data is stored locally on your device.</p>
             </div>
-
-            <!-- Signup View (new users) -->
-            <div class="auth-card glass-card hidden" id="signupView">
-                <div class="auth-header">
-                    <div class="auth-icon">🎓</div>
-                    <h2>Welcome to <span class="brand-text">UNMESSIFY</span></h2>
-                    <p class="auth-tagline">We don't track you. We understand you.</p>
+            <div class="onboarding-card">
+                <div class="onboarding-intro">
+                    <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#icon-tray"></use></svg></span>
+                    <h1 id="onboardingTitle" tabindex="-1">Set up your mess credits</h1>
+                    <p>Know what’s left in your plan and what you can spend today.</p>
                 </div>
-                <form id="quickSetupForm" class="quick-setup-form">
+                <form id="quickSetupForm" class="stack-form">
                     <div class="form-group">
-                        <label for="userName" class="form-label">Your Name</label>
-                        <input type="text" id="userName" name="userName" class="form-input"
-                            placeholder="What should we call you?">
+                        <label for="userName" class="form-label">Name <span class="muted">(optional)</span></label>
+                        <input type="text" id="userName" name="userName" class="form-input" autocomplete="given-name" placeholder="Your first name">
                     </div>
                     <div class="form-group">
-                        <label for="quickCredits" class="form-label">Monthly Credits (₹)</label>
-                        <input type="number" id="quickCredits" class="form-input" placeholder="6000" value="6000"
-                            min="3000" max="10000">
+                        <label for="quickCredits" class="form-label">Monthly credits (₹)</label>
+                        <input type="number" id="quickCredits" class="form-input" value="6000" min="3000" max="10000" required>
+                        <span class="form-hint">Enter ₹3,000 to ₹10,000.</span>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">Food Preference</label>
+                    <fieldset class="form-group">
+                        <legend class="form-label">Food preference</legend>
                         <div class="radio-group">
-                            <label class="radio-label">
-                                <input type="radio" name="quickVeg" value="false" checked>
-                                <span class="radio-text">🍗 Non-Veg</span>
-                            </label>
-                            <label class="radio-label">
-                                <input type="radio" name="quickVeg" value="true">
-                                <span class="radio-text">🥗 Vegetarian</span>
-                            </label>
+                            <label class="radio-label"><input type="radio" name="quickVeg" value="false" checked><span>Non-vegetarian</span></label>
+                            <label class="radio-label"><input type="radio" name="quickVeg" value="true"><span>Vegetarian</span></label>
                         </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-lg" id="quickStartBtn">
-                        Start Your Journey →
-                    </button>
+                    </fieldset>
+                    <button type="submit" class="btn btn-primary btn-wide" id="quickStartBtn">Start tracking <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></button>
                 </form>
+                <p class="device-note"><svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg> Your data stays in this browser.</p>
             </div>
         </section>
 
-        <!-- Main Dashboard (Three Column Layout) -->
-        <section id="dashboardSection" class="dashboard-grid hidden">
-            <!-- Delta Strip - What Changed Since Yesterday -->
-            <div class="delta-strip glass-card hidden" id="deltaStrip">
-                <div class="delta-strip-title">
-                    <span class="delta-icon">📊</span>
-                    <span>Since yesterday:</span>
-                </div>
-                <div class="delta-items" id="deltaItems">
-                    <!-- Dynamically populated -->
-                </div>
-            </div>
-
-            <!-- Column 1: Today & This Month -->
-            <section id="status-overview" class="dashboard-column">
-                <h2 class="column-title">Today & This Month</h2>
-
-                <!-- Today's Spend -->
-                <div class="metric-card glass-card">
-                    <div class="metric-header">
-                        <span class="metric-icon">📊</span>
-                        <span class="metric-title">Today's Spend</span>
+        <div id="workspace" class="hidden">
+            <section id="overview" class="workspace-view" aria-labelledby="overviewHeading">
+                <div class="page-heading">
+                    <div>
+                        <h1 id="overviewHeading" tabindex="-1">Mess overview</h1>
+                        <p id="greeting">Your mess credits at a glance.</p>
                     </div>
-                    <div class="metric-body">
-                        <div class="metric-main">
-                            <span class="metric-value" id="todaySpend">₹0</span>
-                            <span class="metric-comparison" id="todayVsLimit">
-                                <span class="comparison-label">vs safe limit</span>
-                                <span class="comparison-value" id="dailySafeLimit">₹0</span>
-                            </span>
+                    <div class="cycle-label"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg><span id="cycleLabel"></span></div>
+                </div>
+                <div class="summary-grid">
+                    <section class="balance-ticket" aria-labelledby="balanceHeading">
+                        <div class="ticket-top">
+                            <div class="ticket-label"><svg class="icon" aria-hidden="true"><use href="#icon-tray"></use></svg><h2 id="balanceHeading">Credit balance</h2></div>
+                            <span class="risk-badge badge-safe" id="riskBadge"><span class="risk-dot"></span><span class="risk-text">On track</span></span>
                         </div>
-                        <div class="progress-bar" id="todayProgress">
-                            <div class="progress-fill safe" id="todayProgressFill" style="width: 0%"></div>
+                        <div class="ticket-balance" id="statusStrip">
+                            <strong class="balance-value" id="remainingCredits">₹0</strong>
+                            <span>available this cycle</span>
                         </div>
-                        <span class="metric-hint" id="todayHint">Add expenses to track daily spending</span>
+                        <div class="ticket-dial" id="balanceDial" aria-hidden="true">
+                            <strong id="balanceDialPercent">0%</strong><span>used</span>
+                        </div>
+                        <div class="ticket-foot">
+                            <div class="ticket-metric"><span>Credits spent</span><strong id="spentCredits">₹0</strong></div>
+                            <div class="ticket-metric"><span>Plan total</span><strong id="totalCredits">₹0</strong></div>
+                            <div class="ticket-metric"><span>Days left</span><strong id="remainingDays">0</strong></div>
+                        </div>
+                    </section>
+                    <section class="today-card" aria-labelledby="todayHeading">
+                        <div class="today-header"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#icon-fork"></use></svg></span><h2 id="todayHeading">Today’s spending</h2></div>
+                        <div class="today-amount"><strong id="todaySpend">₹0</strong><span>of <b id="dailySafeLimit">₹0</b> daily limit</span></div>
+                        <div class="progress-bar" id="todayProgress" role="meter" aria-label="Today's limit used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <div class="progress-fill safe" id="todayProgressFill"></div>
+                        </div>
+                        <p class="today-hint" id="todayHint">No expenses logged today.</p>
+                    </section>
+                </div>
+                <div class="overview-detail">
+                    <section class="surface activity-panel" aria-labelledby="recentHeading">
+                        <div class="panel-header">
+                            <h2 id="recentHeading">Recent expenses</h2>
+                            <a class="text-link" href="#expenses">View all <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+                        </div>
+                        <ul class="expenses-list" id="recentExpensesList" aria-label="Recent expense entries"></ul>
+                        <div class="list-empty" id="recentExpensesEmpty">
+                            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#icon-receipt"></use></svg></span>
+                            <div><strong>No expenses yet</strong><p>Log your first meal to see it here.</p></div>
+                        </div>
+                    </section>
+                    <div class="overview-sidebar">
+                        <div class="metric-card glass-card">
+                            <div class="metric-header">
+                                <h2 class="metric-title">Cycle progress</h2>
+                            </div>
+                            <div class="metric-body">
+                                <div class="month-progress-display">
+                                    <span class="days-info" id="daysInfo">Day 0 of 30</span>
+                                    <span class="credits-percent" id="creditsUsedPercent">0% used</span>
+                                </div>
+                                <div class="dual-progress">
+                                    <div class="progress-track">
+                                        <div class="progress-section time" id="timeProgress" style="width: 0%"></div>
+                                    </div>
+                                    <div class="progress-track">
+                                        <div class="progress-section credits" id="creditsProgress" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="progress-legend">
+                                    <span class="legend-item"><span class="legend-dot time"></span>Time elapsed</span>
+                                    <span class="legend-item"><span class="legend-dot credits"></span>Credits used</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="prediction-card glass-card" id="exhaustionCard">
+                            <div class="prediction-header">
+                                <h2 class="prediction-title">Cycle outlook</h2>
+                            </div>
+                            <div class="prediction-body">
+                                <div class="prediction-main" id="exhaustionPrediction">
+                                    <span class="prediction-date">--</span>
+                                    <span class="prediction-label">Estimated run-out date</span>
+                                </div>
+                                <p class="prediction-detail" id="surplusDeficit">Log an expense to see how long your credits could last.</p>
+
+                                <div class="confidence-meter" id="confidenceMeter">
+                                    <div class="confidence-bar">
+                                        <div class="confidence-fill" id="confidenceFill" style="width: 0%"></div>
+                                    </div>
+                                    <span class="confidence-percent" id="confidencePercent">0%</span>
+                                </div>
+                                <div class="confidence-reason" id="confidenceReason">
+                                    Waiting for data...
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
+                <div class="delta-strip glass-card hidden" id="deltaStrip">
+                    <div class="delta-strip-title">Since yesterday</div>
+                    <div class="delta-items" id="deltaItems">
 
-                <!-- Today's Context Card -->
+                    </div>
+                </div>
                 <div class="context-card glass-card hidden" id="contextCard">
                     <div class="context-header">
-                        <span class="context-icon">📍</span>
-                        <span class="context-title">Today at a glance</span>
+                        <h2 class="context-title">Today at a glance</h2>
                     </div>
                     <div class="context-body">
                         <ul class="context-insights" id="contextInsights">
-                            <!-- Dynamically populated -->
+
                         </ul>
                     </div>
                 </div>
+            </section>
 
-                <!-- Burn Rate -->
-                <div class="metric-card glass-card">
-                    <div class="metric-header">
-                        <span class="metric-icon">🔥</span>
-                        <span class="metric-title">Burn Rate</span>
-                    </div>
-                    <div class="metric-body">
-                        <div class="burn-rate-display">
-                            <div class="burn-rate-item">
-                                <span class="burn-label">Your Rate</span>
-                                <span class="burn-value" id="currentBurnRate">₹0/day</span>
-                            </div>
-                            <div class="burn-vs">vs</div>
-                            <div class="burn-rate-item">
-                                <span class="burn-label">Target Rate</span>
-                                <span class="burn-value target" id="targetBurnRate">₹0/day</span>
-                            </div>
-                        </div>
-                        <div class="burn-rate-detail">
-                            <span class="detail-label">Last 7 days avg:</span>
-                            <span class="detail-value" id="burnRate7d">₹0/day</span>
-                        </div>
-                    </div>
+            <section id="expenses" class="workspace-view hidden" aria-labelledby="expensesHeading">
+                <div class="page-heading">
+                    <div><h1 id="expensesHeading" tabindex="-1">Expenses</h1><p>Every meal you’ve logged in this plan.</p></div>
+                    <span class="cycle-label" id="expenseCount" role="status">0 entries</span>
                 </div>
-
-                <!-- Month Progress -->
-                <div class="metric-card glass-card">
-                    <div class="metric-header">
-                        <span class="metric-icon">📅</span>
-                        <span class="metric-title">Month Progress</span>
-                    </div>
-                    <div class="metric-body">
-                        <div class="month-progress-display">
-                            <span class="days-info" id="daysInfo">Day 0 of 30</span>
-                            <span class="credits-percent" id="creditsUsedPercent">0% used</span>
+                <div class="surface ledger-panel">
+                    <div class="ledger-toolbar hidden" id="ledgerToolbar">
+                        <div class="ledger-filters" id="mealFilters" role="group" aria-label="Filter by meal">
+                            <button type="button" data-meal-filter="" aria-pressed="true">All meals</button>
+                            <button type="button" data-meal-filter="breakfast" aria-pressed="false">Breakfast</button>
+                            <button type="button" data-meal-filter="lunch" aria-pressed="false">Lunch</button>
+                            <button type="button" data-meal-filter="snacks" aria-pressed="false">Snacks</button>
+                            <button type="button" data-meal-filter="dinner" aria-pressed="false">Dinner</button>
+                            <button type="button" data-meal-filter="other" aria-pressed="false">Other</button>
                         </div>
-                        <div class="dual-progress">
-                            <div class="progress-track">
-                                <div class="progress-section time" id="timeProgress" style="width: 0%"></div>
-                            </div>
-                            <div class="progress-track">
-                                <div class="progress-section credits" id="creditsProgress" style="width: 0%"></div>
-                            </div>
-                        </div>
-                        <div class="progress-legend">
-                            <span class="legend-item"><span class="legend-dot time"></span>Time elapsed</span>
-                            <span class="legend-item"><span class="legend-dot credits"></span>Credits used</span>
+                        <div class="ledger-search">
+                            <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+                            <input type="search" id="expenseSearch" class="form-input" aria-label="Search expenses"
+                                aria-controls="expensesList" placeholder="Search notes or categories" autocomplete="off">
                         </div>
                     </div>
-                </div>
-
-                <!-- Daily Spending Trend Chart -->
-                <div class="chart-card glass-card">
-                    <div class="chart-header">
-                        <span class="chart-title">Daily Spending Trend</span>
+                    <ul class="expenses-list" id="expensesList" aria-label="All expense entries"></ul>
+                    <div class="ledger-empty" id="expensesEmpty">
+                        <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#icon-receipt"></use></svg></span>
+                        <h2>No expenses yet</h2>
+                        <p>Log a meal or snack to start tracking your credits.</p>
+                        <button class="btn btn-primary" type="button" data-log-expense><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>Log expense</button>
                     </div>
-                    <div class="chart-container">
-                        <canvas id="dailySpendChart"></canvas>
-                    </div>
-                    <div class="chart-empty hidden" id="dailyChartEmpty">
-                        <span class="empty-icon">📈</span>
-                        <span class="empty-text">Add expenses to see trends</span>
+                    <div class="ledger-empty hidden" id="expensesNoResults">
+                        <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg></span>
+                        <h2>No matching expenses</h2>
+                        <p>Try another search or show all meals.</p>
+                        <button class="btn btn-secondary" type="button" id="clearExpenseFilters">Clear filters</button>
                     </div>
                 </div>
             </section>
 
-            <!-- Column 2: Predictions -->
-            <section id="predictions" class="dashboard-column">
-                <h2 class="column-title">Predictions</h2>
-
-                <!-- 6. Credit Exhaustion (🎉 SURPLUS PROJECTED) -->
-                <div class="prediction-card glass-card" id="exhaustionCard">
-                    <div class="prediction-header">
-                        <span class="prediction-icon">🎯</span>
-                        <span class="prediction-title">Credit Exhaustion</span>
+            <section id="insights" class="workspace-view hidden" aria-labelledby="insightsHeading">
+                <div class="page-heading">
+                    <div><h1 id="insightsHeading" tabindex="-1">Insights</h1><p>See where your credits go and plan the days ahead.</p></div>
+                </div>
+                <section class="advice-section" aria-labelledby="adviceHeading">
+                    <h2 class="insight-heading" id="adviceHeading">Recommendations</h2>
+                    <div class="advice-container" id="adviceContainer">
+                        <div class="advice-empty glass-card" id="adviceEmpty">
+                            <p>Log expenses to get recommendations based on your spending.</p>
+                        </div>
                     </div>
-                    <div class="prediction-body">
-                        <div class="prediction-main" id="exhaustionPrediction">
-                            <span class="prediction-date">--</span>
-                            <span class="prediction-label">Predicted exhaustion date</span>
+                </section>
+                <div class="insight-grid">
+                    <div class="chart-card glass-card">
+                        <div class="chart-header">
+                            <h2 class="chart-title">Daily spending</h2>
                         </div>
-                        <div class="prediction-detail" id="surplusDeficit">
-                            <span class="detail-icon">💰</span>
-                            <span class="detail-text">Add expenses to see projection</span>
+                        <div class="chart-container">
+                            <canvas id="dailySpendChart" role="img" aria-label="Daily spending compared with the daily limit"></canvas>
                         </div>
-                        <!-- Confidence Meter -->
-                        <div class="confidence-meter" id="confidenceMeter">
-                            <div class="confidence-bar">
-                                <div class="confidence-fill" id="confidenceFill" style="width: 0%"></div>
+                        <div class="chart-empty hidden" id="dailyChartEmpty">
+                            <span class="empty-text">Log an expense to see your daily spending.</span>
+                        </div>
+                    </div>
+                    <div class="chart-card glass-card">
+                        <div class="chart-header">
+                            <h2 class="chart-title">Spending by category</h2>
+                        </div>
+                        <div class="chart-container chart-container-donut">
+                            <canvas id="categoryChart" role="img" aria-label="Breakdown of spending by item category"></canvas>
+                        </div>
+                        <div class="chart-empty hidden" id="categoryChartEmpty">
+                            <span class="empty-text">Log an expense to see where credits go.</span>
+                        </div>
+                    </div>
+                    <div class="chart-card glass-card">
+                        <div class="chart-header">
+                            <h2 class="chart-title">Credit balance over time</h2>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="depletionChart" role="img" aria-label="Remaining and expected credit balances over the cycle"></canvas>
+                        </div>
+                        <div class="chart-empty hidden" id="depletionChartEmpty">Log an expense to see how your balance changes.</div>
+                    </div>
+                    <div class="insight-stack">
+                        <div class="forecast-card glass-card" id="forecastCard">
+                            <div class="forecast-header">
+                                <h2 class="forecast-title">Next three days</h2>
                             </div>
-                            <span class="confidence-percent" id="confidencePercent">0%</span>
-                        </div>
-                        <div class="confidence-reason" id="confidenceReason">
-                            Waiting for data...
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Next 3 Days Forecast -->
-                <div class="forecast-card glass-card" id="forecastCard">
-                    <div class="forecast-header">
-                        <span class="forecast-icon">🔮</span>
-                        <span class="forecast-title">Next 3 Days Outlook</span>
-                    </div>
-                    <div class="forecast-body" id="forecastBody">
-                        <div class="forecast-item" data-day="1">
-                            <span class="forecast-day">Tomorrow</span>
-                            <span class="forecast-safe" id="forecast1">--</span>
-                            <span class="forecast-risk safe" id="forecastRisk1">Low risk</span>
-                        </div>
-                        <div class="forecast-item" data-day="2">
-                            <span class="forecast-day">Day +2</span>
-                            <span class="forecast-safe" id="forecast2">--</span>
-                            <span class="forecast-risk" id="forecastRisk2">--</span>
-                        </div>
-                        <div class="forecast-item" data-day="3">
-                            <span class="forecast-day">Day +3</span>
-                            <span class="forecast-safe" id="forecast3">--</span>
-                            <span class="forecast-risk" id="forecastRisk3">--</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Credit Depletion Chart -->
-                <div class="chart-card glass-card">
-                    <div class="chart-header">
-                        <span class="chart-title">Credit Depletion</span>
-                    </div>
-                    <div class="chart-container">
-                        <canvas id="depletionChart"></canvas>
-                    </div>
-                </div>
-
-                <!-- Savings Streak Widget -->
-                <div class="streak-card glass-card" id="streakCard">
-                    <div class="streak-header">
-                        <span class="streak-icon">🔥</span>
-                        <span class="streak-title">Savings Streak</span>
-                    </div>
-                    <div class="streak-body">
-                        <div class="streak-counter">
-                            <span class="streak-number" id="streakNumber">0</span>
-                            <span class="streak-label">days under budget</span>
-                        </div>
-                        <div class="streak-badges" id="streakBadges">
-                            <span class="streak-badge" data-days="3" title="3-day streak">🥉</span>
-                            <span class="streak-badge" data-days="7" title="Week warrior">🥈</span>
-                            <span class="streak-badge" data-days="14" title="Fortnight champion">🥇</span>
-                            <span class="streak-badge" data-days="30" title="Month master">🏆</span>
-                        </div>
-                        <p class="streak-message" id="streakMessage">Start spending under your daily limit to build your
-                            streak!</p>
-                    </div>
-                </div>
-
-            </section>
-
-            <!-- Column 3: Advice Panel -->
-            <section id="advice-panel" class="dashboard-column">
-                <h2 class="column-title">Smart Advice</h2>
-
-                <!-- 3. Daily Limit / Advice Container (✅ GREAT PROGRESS) -->
-                <div class="advice-container" id="adviceContainer">
-                    <div class="advice-empty glass-card" id="adviceEmpty">
-                        <span class="advice-empty-icon">💡</span>
-                        <p>Add some expenses to get personalized recommendations.</p>
-                    </div>
-                </div>
-
-                <!-- Category Breakdown Chart -->
-                <div class="chart-card glass-card">
-                    <div class="chart-header">
-                        <span class="chart-title">Spending by Category</span>
-                    </div>
-                    <div class="chart-container chart-container-donut">
-                        <canvas id="categoryChart"></canvas>
-                    </div>
-                    <div class="chart-empty hidden" id="categoryChartEmpty">
-                        <span class="empty-icon">🥘</span>
-                        <span class="empty-text">No categories to display yet</span>
-                    </div>
-                </div>
-
-                <!-- What-If Simulator -->
-                <div class="simulator-card glass-card" id="simulatorCard">
-                    <div class="simulator-header">
-                        <span class="simulator-icon">⚡</span>
-                        <span class="simulator-title">What If I Spend...</span>
-                    </div>
-                    <div class="simulator-body">
-                        <div class="simulator-buttons">
-                            <button class="sim-btn" data-amount="200">₹200</button>
-                            <button class="sim-btn" data-amount="300">₹300</button>
-                            <button class="sim-btn" data-amount="400">₹400</button>
-                            <button class="sim-btn" data-amount="500">₹500</button>
-                        </div>
-                        <div class="simulator-result hidden" id="simulatorResult">
-                            <span class="sim-label">If you spend <span id="simAmount">₹0</span> tomorrow:</span>
-                            <div class="sim-impact">
-                                <span class="sim-arrow">→</span>
-                                <span id="simExhaustion">Exhaustion shifts to --</span>
-                            </div>
-                            <div class="sim-risk" id="simRisk">
-                                <span class="sim-arrow">→</span>
-                                <span>Risk becomes <span id="simRiskLevel">--</span></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 5. Month Narrative -->
-                <div class="rules-card glass-card hidden" id="narrativeCard">
-                    <div class="rules-header">
-                        <span class="rules-icon">📝</span>
-                        <span class="rules-title">Month Narrative</span>
-                    </div>
-                    <div id="narrativeBody">
-                        <!-- Dynamically populated -->
-                    </div>
-                </div>
-
-                <!-- 4. Quick Stats Widget -->
-                <div class="quick-stats-card" id="quickStatsCard">
-                    <div class="quick-stats-header">
-                        <span class="quick-stats-icon">📊</span>
-                        <span class="quick-stats-title">Quick Stats</span>
-                    </div>
-                    <div class="quick-stats-body">
-                        <div class="quick-stat-item">
-                            <span class="stat-label">Avg per meal</span>
-                            <span class="stat-value" id="avgPerMeal">₹0</span>
-                        </div>
-                        <div class="quick-stat-item">
-                            <span class="stat-label">Most expensive day</span>
-                            <span class="stat-value" id="mostExpensiveDay">--</span>
-                        </div>
-                        <div class="quick-stat-item">
-                            <span class="stat-label">Cheapest day</span>
-                            <span class="stat-value" id="cheapestDay">--</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 1. Personality Badge (BALANCED SPENDER) -->
-                <div class="personality-card glass-card hidden" id="personalityCard">
-                    <div class="personality-badge" id="personalityBadge">
-                        <span class="personality-icon" id="personalityIcon">🐢</span>
-                        <span class="personality-label" id="personalityLabel">Conservative Eater</span>
-                    </div>
-                    <p class="personality-desc" id="personalityDesc">You spend consistently and stay under budget.</p>
-                </div>
-
-                <!-- 2. Personal Rules (YOUR PATTERNS) -->
-                <div class="rules-card glass-card hidden" id="rulesCard">
-                    <div class="rules-header">
-                        <span class="rules-icon">🎯</span>
-                        <span class="rules-title">Your Patterns</span>
-                    </div>
-                    <ul class="rules-list" id="rulesList">
-                        <!-- Dynamically populated -->
-                    </ul>
-                </div>
-
-                <!-- 7. Budget Health Indicator -->
-                <div class="health-card" id="healthCard">
-                    <div class="health-header">
-                        <span class="health-icon">❤️</span>
-                        <span class="health-title">Budget Health</span>
-                    </div>
-                    <div class="health-body">
-                        <div class="health-meter">
-                            <div class="health-fill" id="healthFill" style="width: 75%"></div>
-                        </div>
-                        <div class="health-status">
-                            <span class="health-label" id="healthLabel">Healthy</span>
-                            <span class="health-score" id="healthScore">75/100</span>
-                        </div>
-                        <p class="health-tip" id="healthTip">Your spending is on track!</p>
-                    </div>
-                </div>
-
-                <!-- Meal Insights Widget -->
-                <div class="meal-insights-card" id="mealInsightsCard">
-                    <div class="meal-insights-header">
-                        <span class="meal-insights-icon">🍽️</span>
-                        <span class="meal-insights-title">Meal Insights</span>
-                    </div>
-                    <div class="meal-insights-body">
-                        <div class="meal-insight-item">
-                            <span class="insight-label">Top meal type</span>
-                            <span class="insight-value" id="topMealType">--</span>
-                        </div>
-                        <div class="meal-insight-item">
-                            <span class="insight-label">Meals this week</span>
-                            <span class="insight-value" id="mealsThisWeek">0</span>
-                        </div>
-                        <div class="meal-insight-item">
-                            <span class="insight-label">Favorite item</span>
-                            <span class="insight-value" id="favoriteItem">--</span>
-                        </div>
-                    </div>
-                </div>
-
-            </section>
-
-        </section>
-
-        <!-- Forms Section -->
-        <section id="forms" class="forms-section hidden">
-            <div class="forms-container">
-                <!-- Tab Navigation -->
-                <div class="tabs" role="tablist">
-                    <button class="tab active" role="tab" aria-selected="true" data-tab="setup">
-                        <span class="tab-icon">⚙️</span>
-                        Setup Credits
-                    </button>
-                    <button class="tab" role="tab" aria-selected="false" data-tab="expense">
-                        <span class="tab-icon">➕</span>
-                        Add Expense
-                    </button>
-                    <button class="tab" role="tab" aria-selected="false" data-tab="preferences">
-                        <span class="tab-icon">🎚️</span>
-                        Preferences
-                    </button>
-                </div>
-
-                <!-- Tab Panels -->
-                <div class="tab-panels">
-                    <!-- Setup Credits Form -->
-                    <div class="tab-panel active" id="setupPanel" role="tabpanel">
-                        <form id="setupForm" class="form glass-card" novalidate>
-                            <h3 class="form-title">Credit Setup</h3>
-
-                            <div class="form-group">
-                                <label for="monthlyCredits" class="form-label">Monthly Credits (₹)</label>
-                                <input type="number" id="monthlyCredits" name="monthlyCredits" class="form-input"
-                                    placeholder="6000" min="3000" max="10000" value="6000" required>
-                                <span class="form-hint">Typical range: ₹3,000 - ₹10,000</span>
-                                <span class="form-error" id="monthlyCreditsError"></span>
-                            </div>
-
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="monthDays" class="form-label">Days in Month</label>
-                                    <input type="number" id="monthDays" name="monthDays" class="form-input"
-                                        placeholder="30" min="28" max="31" value="30" required>
-                                    <span class="form-error" id="monthDaysError"></span>
+                            <p class="muted forecast-empty hidden" id="forecastEmpty">Log an expense to see a forecast based on your spending.</p>
+                            <div class="forecast-body" id="forecastBody">
+                                <div class="forecast-item" data-day="1">
+                                    <span class="forecast-day">Tomorrow</span>
+                                    <span class="forecast-safe" id="forecast1">--</span>
+                                    <span class="forecast-risk safe" id="forecastRisk1">Low risk</span>
                                 </div>
-
-                                <div class="form-group">
-                                    <label for="startDate" class="form-label">Start Date</label>
-                                    <input type="date" id="startDate" name="startDate" class="form-input" required>
-                                    <span class="form-error" id="startDateError"></span>
+                                <div class="forecast-item" data-day="2">
+                                    <span class="forecast-day">Day +2</span>
+                                    <span class="forecast-safe" id="forecast2">--</span>
+                                    <span class="forecast-risk" id="forecastRisk2">--</span>
+                                </div>
+                                <div class="forecast-item" data-day="3">
+                                    <span class="forecast-day">Day +3</span>
+                                    <span class="forecast-safe" id="forecast3">--</span>
+                                    <span class="forecast-risk" id="forecastRisk3">--</span>
                                 </div>
                             </div>
-
-                            <div class="form-group">
-                                <label for="userType" class="form-label">User Type</label>
-                                <select id="userType" name="userType" class="form-select" required>
-                                    <option value="hostel_student">Hostel Student</option>
-                                    <option value="day_scholar">Day Scholar</option>
-                                </select>
+                        </div>
+                        <div class="simulator-card glass-card" id="simulatorCard">
+                            <div class="simulator-header">
+                                <h2 class="simulator-title">Try a spend</h2>
                             </div>
-
-                            <div class="form-group">
-                                <label class="form-label">Dietary Preference</label>
-                                <div class="radio-group">
-                                    <label class="radio-label">
-                                        <input type="radio" name="vegetarian" value="false" checked>
-                                        <span class="radio-text">Non-Vegetarian</span>
-                                    </label>
-                                    <label class="radio-label">
-                                        <input type="radio" name="vegetarian" value="true">
-                                        <span class="radio-text">Vegetarian</span>
-                                    </label>
+                            <div class="simulator-body">
+                                <p class="muted">See how tomorrow’s spending could change your outlook.</p>
+                            <div class="simulator-buttons">
+                                    <button type="button" class="sim-btn" aria-pressed="false" data-amount="200">₹200</button>
+                                    <button type="button" class="sim-btn" aria-pressed="false" data-amount="300">₹300</button>
+                                    <button type="button" class="sim-btn" aria-pressed="false" data-amount="400">₹400</button>
+                                    <button type="button" class="sim-btn" aria-pressed="false" data-amount="500">₹500</button>
                                 </div>
-                            </div>
-
-                            <div class="form-actions">
-                                <button type="submit" class="btn btn-primary">Save Setup</button>
-                            </div>
-                        </form>
-                    </div>
-
-                    <!-- Add Expense Form -->
-                    <div class="tab-panel" id="expensePanel" role="tabpanel">
-                        <form id="expenseForm" class="form glass-card" novalidate>
-                            <h3 class="form-title">Add Expense</h3>
-
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="expenseDate" class="form-label">Date</label>
-                                    <input type="date" id="expenseDate" name="date" class="form-input" required>
-                                    <span class="form-error" id="expenseDateError"></span>
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="mealType" class="form-label">Meal</label>
-                                    <select id="mealType" name="mealType" class="form-select" required>
-                                        <option value="breakfast">Breakfast</option>
-                                        <option value="lunch" selected>Lunch</option>
-                                        <option value="snacks">Snacks</option>
-                                        <option value="dinner">Dinner</option>
-                                        <option value="other">Other</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="itemType" class="form-label">Item Category</label>
-                                    <select id="itemType" name="itemType" class="form-select" required>
-                                        <option value="veg">🥗 Regular Veg</option>
-                                        <option value="paneer">🧀 Paneer / Premium Veg</option>
-                                        <option value="chicken">🍗 Chicken / Meat</option>
-                                        <option value="dessert">🍰 Dessert / Sweet</option>
-                                        <option value="beverage">☕ Beverage / Coffee</option>
-                                        <option value="other">➕ Other</option>
-                                    </select>
-                                    <span class="form-hint">💡 Tip: Chicken & desserts increase your burn rate
-                                        fastest</span>
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="quantity" class="form-label">Quantity</label>
-                                    <input type="number" id="quantity" name="quantity" class="form-input"
-                                        placeholder="1" min="1" max="10" value="1" required>
-                                    <span class="form-error" id="quantityError"></span>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="cost" class="form-label">Cost (₹)</label>
-                                <input type="number" id="cost" name="cost" class="form-input" placeholder="100" min="1"
-                                    max="2000" required>
-                                <span class="form-hint">Typical range: ₹10 - ₹500</span>
-                                <span class="form-error" id="costError"></span>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="notes" class="form-label">Notes (Optional)</label>
-                                <input type="text" id="notes" name="notes" class="form-input"
-                                    placeholder="e.g., Special chicken biryani">
-                            </div>
-
-                            <div class="form-actions">
-                                <button type="submit" class="btn btn-primary">Add Expense</button>
-                            </div>
-                        </form>
-                    </div>
-
-                    <!-- Preferences Form -->
-                    <div class="tab-panel" id="preferencesPanel" role="tabpanel">
-                        <form id="preferencesForm" class="form glass-card" novalidate>
-                            <h3 class="form-title">Preferences & Alerts</h3>
-
-                            <div class="form-group">
-                                <label for="riskTolerance" class="form-label">Risk Tolerance</label>
-                                <select id="riskTolerance" name="riskTolerance" class="form-select">
-                                    <option value="low">Low (Conservative)</option>
-                                    <option value="medium" selected>Medium (Balanced)</option>
-                                    <option value="high">High (Flexible)</option>
-                                </select>
-                                <span class="form-hint">Lower tolerance = stricter daily limits</span>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="maxSpendPerDay" class="form-label">Daily Spend Cap (₹)</label>
-                                <input type="number" id="maxSpendPerDay" name="maxSpendPerDay" class="form-input"
-                                    placeholder="Optional">
-                                <span class="form-hint">Leave empty for automatic calculation</span>
-                                <span class="form-error" id="maxSpendError"></span>
-                            </div>
-
-                            <div class="form-group">
-                                <label class="form-label">Special Modes</label>
-                                <div class="checkbox-group-vertical">
-                                    <label class="checkbox-label-block">
-                                        <input type="checkbox" name="weekendBoost" id="weekendBoost">
-                                        <span class="checkbox-custom"></span>
-                                        <span class="checkbox-text">🎉 Weekend Boost (Higher weekend limits)</span>
-                                    </label>
-                                    <label class="checkbox-label-block">
-                                        <input type="checkbox" name="examMode" id="examMode">
-                                        <span class="checkbox-custom"></span>
-                                        <span class="checkbox-text">📚 Exam Mode (Account for snacks/coffee)</span>
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label class="form-label">Alert Thresholds</label>
-                                <div class="threshold-group">
-                                    <div class="threshold-item">
-                                        <label for="warningThreshold">Warning at</label>
-                                        <input type="number" id="warningThreshold" name="warningThreshold"
-                                            class="form-input-sm" value="70" min="50" max="80">
-                                        <span>% used</span>
+                                <div class="simulator-result hidden" id="simulatorResult" aria-live="polite">
+                                    <span class="sim-label">If you spend <span id="simAmount">₹0</span> tomorrow:</span>
+                                    <div class="sim-impact">
+                                        <span class="sim-arrow">→</span>
+                                        <span id="simExhaustion">Exhaustion shifts to --</span>
                                     </div>
-                                    <div class="threshold-item">
-                                        <label for="dangerThreshold">Danger at</label>
-                                        <input type="number" id="dangerThreshold" name="dangerThreshold"
-                                            class="form-input-sm" value="90" min="80" max="95">
-                                        <span>% used</span>
+                                    <div class="sim-risk" id="simRisk">
+                                        <span class="sim-arrow">→</span>
+                                        <span>Risk becomes <span id="simRiskLevel">--</span></span>
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+                <h2 class="insight-heading">Budget and habits</h2>
+                <div class="habit-grid">
+                    <div class="metric-card glass-card">
+                        <div class="metric-header">
+                            <h2 class="metric-title">Daily spending pace</h2>
+                        </div>
+                        <div class="metric-body">
+                            <div class="burn-rate-display">
+                                <div class="burn-rate-item">
+                                    <span class="burn-label">Your average</span>
+                                    <span class="burn-value" id="currentBurnRate">₹0/day</span>
+                                </div>
+                                <div class="burn-vs">vs</div>
+                                <div class="burn-rate-item">
+                                    <span class="burn-label">Plan average</span>
+                                    <span class="burn-value target" id="targetBurnRate">₹0/day</span>
+                                </div>
+                            </div>
+                            <div class="burn-rate-detail">
+                                <span class="detail-label">Last 7 days</span>
+                                <span class="detail-value" id="burnRate7d">₹0/day</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="health-card" id="healthCard">
+                        <div class="health-header">
+                            <h2 class="health-title">Budget health</h2>
+                        </div>
+                        <div class="health-body">
+                            <div class="health-meter">
+                                <div class="health-fill" id="healthFill" style="width: 75%"></div>
+                            </div>
+                            <div class="health-status">
+                                <span class="health-label" id="healthLabel">Healthy</span>
+                                <span class="health-score" id="healthScore">75/100</span>
+                            </div>
+                            <p class="health-tip" id="healthTip">Your spending is on track!</p>
+                        </div>
+                    </div>
+                    <div class="streak-card glass-card" id="streakCard">
+                        <div class="streak-header">
+                            <h2 class="streak-title">Days under budget</h2>
+                        </div>
+                        <div class="streak-body">
+                            <div class="streak-counter">
+                                <span class="streak-number" id="streakNumber">0</span>
+                                <span class="streak-label">days under budget</span>
+                            </div>
+                            <div class="streak-badges" id="streakBadges">
+                                <span class="streak-badge" data-days="3">3 days</span>
+                                <span class="streak-badge" data-days="7">7 days</span>
+                                <span class="streak-badge" data-days="14">14 days</span>
+                                <span class="streak-badge" data-days="30">30 days</span>
+                            </div>
+                            <p class="streak-message" id="streakMessage">Your next milestone is 3 days under budget.</p>
+                        </div>
+                    </div>
+                    <div class="quick-stats-card" id="quickStatsCard">
+                        <div class="quick-stats-header">
+                            <h2 class="quick-stats-title">Spending summary</h2>
+                        </div>
+                        <div class="quick-stats-body">
+                            <div class="quick-stat-item">
+                                <span class="stat-label">Avg per meal</span>
+                                <span class="stat-value" id="avgPerMeal">₹0</span>
+                            </div>
+                            <div class="quick-stat-item">
+                                <span class="stat-label">Most expensive day</span>
+                                <span class="stat-value" id="mostExpensiveDay">--</span>
+                            </div>
+                            <div class="quick-stat-item">
+                                <span class="stat-label">Cheapest day</span>
+                                <span class="stat-value" id="cheapestDay">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="meal-insights-card" id="mealInsightsCard">
+                        <div class="meal-insights-header">
+                            <h2 class="meal-insights-title">Meal habits</h2>
+                        </div>
+                        <div class="meal-insights-body">
+                            <div class="meal-insight-item">
+                                <span class="insight-label">Top meal type</span>
+                                <span class="insight-value" id="topMealType">--</span>
+                            </div>
+                            <div class="meal-insight-item">
+                                <span class="insight-label">Meals this week</span>
+                                <span class="insight-value" id="mealsThisWeek">0</span>
+                            </div>
+                            <div class="meal-insight-item">
+                                <span class="insight-label">Favorite item</span>
+                                <span class="insight-value" id="favoriteItem">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="personality-card glass-card hidden" id="personalityCard">
+                        <div class="personality-badge" id="personalityBadge">
+                            <span class="personality-label" id="personalityLabel">Conservative Eater</span>
+                        </div>
+                        <p class="personality-desc" id="personalityDesc">You spend consistently and stay under budget.</p>
+                    </div>
+                    <div class="rules-card glass-card hidden" id="rulesCard">
+                        <div class="rules-header">
+                            <h2 class="rules-title">Your spending patterns</h2>
+                        </div>
+                        <ul class="rules-list" id="rulesList">
 
-                            <div class="safe-limit-preview glass-card-inner">
-                                <span class="preview-label">With current settings, your safe daily spend is:</span>
-                                <span class="preview-value" id="safeLimitPreview">₹200</span>
+                        </ul>
+                    </div>
+                    <div class="rules-card glass-card hidden" id="narrativeCard">
+                        <div class="rules-header">
+                            <h2 class="rules-title">This cycle in review</h2>
+                        </div>
+                        <div id="narrativeBody">
+
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="settings" class="workspace-view hidden" aria-labelledby="settingsHeading">
+                <div class="page-heading">
+                    <div><h1 id="settingsHeading" tabindex="-1">Settings</h1><p>Manage your credit plan, spending preferences, and saved data.</p></div>
+                </div>
+                <div class="settings-grid">
+                    <form id="setupForm" class="stack-form surface settings-card" novalidate>
+                        <h2 class="form-title">Credit plan</h2>
+
+                        <div class="form-group">
+                            <label for="monthlyCredits" class="form-label">Total credits (₹)</label>
+                            <input type="number" id="monthlyCredits" name="monthlyCredits" class="form-input"
+                                placeholder="6000" min="3000" max="10000" value="6000" required>
+                            <span class="form-hint">Enter ₹3,000 to ₹10,000.</span>
+                            <span class="form-error" id="monthlyCreditsError" aria-live="polite"></span>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="monthDays" class="form-label">Days in cycle</label>
+                                <input type="number" id="monthDays" name="monthDays" class="form-input"
+                                    placeholder="30" min="28" max="31" value="30" required>
+                                <span class="form-error" id="monthDaysError" aria-live="polite"></span>
                             </div>
 
-                            <div class="form-actions">
-                                <button type="submit" class="btn btn-primary">Save Preferences</button>
+                            <div class="form-group">
+                                <label for="startDate" class="form-label">Start date</label>
+                                <input type="date" id="startDate" name="startDate" class="form-input" required>
+                                <span class="form-error" id="startDateError" aria-live="polite"></span>
                             </div>
-                        </form>
+                        </div>
 
-                        <div class="data-actions glass-card">
-                            <h4>Data Management</h4>
-                            <div class="action-buttons">
-                                <button class="btn btn-secondary" id="exportDataBtn">
-                                    📤 Export Data
-                                </button>
-                                <label class="btn btn-secondary">
-                                    📥 Import Data
-                                    <input type="file" id="importDataInput" accept=".json" hidden>
+                        <div class="form-group">
+                            <label for="userType" class="form-label">Student type</label>
+                            <select id="userType" name="userType" class="form-select" required>
+                                <option value="hostel_student">Hostel student</option>
+                                <option value="day_scholar">Day scholar</option>
+                            </select>
+                        </div>
+
+                        <fieldset class="form-group">
+                            <legend class="form-label">Food preference</legend>
+                            <div class="radio-group">
+                                <label class="radio-label">
+                                    <input type="radio" name="vegetarian" value="false" checked>
+                                    <span class="radio-text">Non-vegetarian</span>
                                 </label>
-                                <button class="btn btn-danger" id="clearDataBtn">
-                                    🗑️ Clear All Data
-                                </button>
+                                <label class="radio-label">
+                                    <input type="radio" name="vegetarian" value="true">
+                                    <span class="radio-text">Vegetarian</span>
+                                </label>
                             </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
+                        </fieldset>
 
-        <!-- History Section -->
-        <section id="history" class="history-section hidden">
-            <div class="history-container">
-                <div class="history-header">
-                    <h2 class="section-title">Recent Expenses</h2>
-                    <span class="expense-count" id="expenseCount">0 entries</span>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Save credit plan</button>
+                        </div>
+                    </form>
+                    <form id="preferencesForm" class="stack-form surface settings-card" novalidate>
+                        <h2 class="form-title">Spending preferences</h2>
+
+                        <div class="form-group">
+                            <label for="riskTolerance" class="form-label">Risk tolerance</label>
+                            <select id="riskTolerance" name="riskTolerance" class="form-select">
+                                <option value="low">Low (Conservative)</option>
+                                <option value="medium" selected>Medium (Balanced)</option>
+                                <option value="high">High (Flexible)</option>
+                            </select>
+                            <span class="form-hint">Lower tolerance gives you a stricter daily limit.</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="maxSpendPerDay" class="form-label">Daily spending cap (₹)</label>
+                            <input type="number" id="maxSpendPerDay" name="maxSpendPerDay" class="form-input"
+                                placeholder="Optional">
+                            <span class="form-hint">Leave empty for automatic calculation</span>
+                            <span class="form-error" id="maxSpendError"></span>
+                        </div>
+
+                        <fieldset class="form-group">
+                            <legend class="form-label">Spending modes</legend>
+                            <div class="checkbox-group-vertical">
+                                <label class="checkbox-label-block">
+                                    <input type="checkbox" name="weekendBoost" id="weekendBoost">
+                                    <span class="checkbox-text">Higher limits on weekends</span>
+                                </label>
+                                <label class="checkbox-label-block">
+                                    <input type="checkbox" name="examMode" id="examMode">
+                                    <span class="checkbox-text">Exam mode for extra snacks or coffee</span>
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="form-group">
+                            <legend class="form-label">Credit usage alerts</legend>
+                            <div class="threshold-group">
+                                <div class="threshold-item">
+                                    <label for="warningThreshold">Warning at</label>
+                                    <input type="number" id="warningThreshold" name="warningThreshold"
+                                        class="form-input-sm" value="70" min="50" max="80">
+                                    <span>% used</span>
+                                </div>
+                                <div class="threshold-item">
+                                    <label for="dangerThreshold">Danger at</label>
+                                    <input type="number" id="dangerThreshold" name="dangerThreshold"
+                                        class="form-input-sm" value="90" min="80" max="95">
+                                    <span>% used</span>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <div class="safe-limit-preview glass-card-inner">
+                            <span class="preview-label">Estimated daily limit</span>
+                            <span class="preview-value" id="safeLimitPreview">₹200</span>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Save preferences</button>
+                        </div>
+                    </form>
                 </div>
-                <div class="expenses-list" id="expensesList">
-                    <div class="expenses-empty" id="expensesEmpty">
-                        <span class="empty-icon">📝</span>
-                        <p>No expenses recorded yet. Add your first expense to start tracking!</p>
+                <section class="surface data-actions" aria-labelledby="dataHeading">
+                    <div><h2 id="dataHeading">Saved data</h2><p class="muted">Download a backup or restore a previous export.</p></div>
+                    <div class="action-buttons">
+                        <button class="btn btn-secondary" id="exportDataBtn" type="button">Export data</button>
+                        <button class="btn btn-secondary" id="importDataBtn" type="button">Import data</button>
+                        <input type="file" id="importDataInput" accept=".json,application/json" hidden>
+                        <button class="btn btn-danger" id="clearDataBtn" type="button">Clear all data</button>
                     </div>
-                </div>
-            </div>
-        </section>
+                </section>
+            </section>
+            <footer class="workspace-footer"><svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg> Saved on this device</footer>
+        </div>
     </main>
 
-    <!-- Toast Notifications Container -->
-    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
-
-    <!-- Confirmation Modal -->
-    <div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-hidden="true">
-        <div class="modal glass-card">
-            <h3 class="modal-title" id="confirmTitle">Confirm Action</h3>
-            <p class="modal-message" id="confirmMessage">Are you sure?</p>
-            <div class="modal-actions">
-                <button class="btn btn-secondary" id="confirmCancel">Cancel</button>
-                <button class="btn btn-danger" id="confirmOk">Confirm</button>
+    <template id="expenseRowTemplate">
+        <li class="expense-row">
+            <span class="expense-icon"><svg class="icon" aria-hidden="true"><use href="#icon-fork"></use></svg></span>
+            <div class="expense-details">
+                <strong class="expense-name"></strong>
+                <span class="expense-meta"></span>
             </div>
+            <time class="expense-date"></time>
+            <strong class="expense-cost"></strong>
+            <button class="icon-button expense-delete" type="button" title="Delete expense"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg></button>
+        </li>
+    </template>
+
+    <dialog class="dialog" id="expenseDialog" aria-labelledby="expenseTitle">
+        <div class="dialog-heading">
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#icon-fork"></use></svg></span>
+            <h2 id="expenseTitle">Log an expense</h2>
+            <button class="icon-button dialog-close" id="closeExpenseButton" type="button" aria-label="Close expense form"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
         </div>
-    </div>
+        <form id="expenseForm" class="stack-form" novalidate>
+            <div class="form-group">
+                <label for="cost" class="form-label">Total paid (₹)</label>
+                <input type="number" id="cost" name="cost" class="form-input cost-input" placeholder="0" min="1" max="2000" step="any" inputmode="decimal" autofocus required>
+                <span class="form-error" id="costError" aria-live="polite"></span>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="expenseDate" class="form-label">Date</label>
+                    <input type="date" id="expenseDate" name="date" class="form-input" required>
+                    <span class="form-error" id="expenseDateError" aria-live="polite"></span>
+                </div>
+                <div class="form-group">
+                    <label for="mealType" class="form-label">Meal</label>
+                    <select id="mealType" name="mealType" class="form-select" required>
+                        <option value="breakfast">Breakfast</option>
+                        <option value="lunch" selected>Lunch</option>
+                        <option value="snacks">Snacks</option>
+                        <option value="dinner">Dinner</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="itemType" class="form-label">Category</label>
+                    <select id="itemType" name="itemType" class="form-select" required>
+                        <option value="veg">Regular veg</option>
+                        <option value="paneer">Paneer / premium veg</option>
+                        <option value="chicken">Chicken / meat</option>
+                        <option value="dessert">Dessert</option>
+                        <option value="beverage">Beverage</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="quantity" class="form-label">Quantity</label>
+                    <input type="number" id="quantity" name="quantity" class="form-input" min="1" max="10" value="1" inputmode="numeric" required>
+                    <span class="form-error" id="quantityError" aria-live="polite"></span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="notes" class="form-label">Note <span class="muted">(optional)</span></label>
+                <input type="text" id="notes" name="notes" class="form-input" placeholder="e.g. Biryani with friends">
+            </div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary btn-wide">Save expense</button></div>
+        </form>
+    </dialog>
 
-    <script src="app.js"></script>
-    <script src="charts.js"></script>
+    <dialog class="dialog confirm-dialog" id="confirmModal" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+        <h2 class="modal-title" id="confirmTitle">Confirm action</h2>
+        <p class="modal-message" id="confirmMessage"></p>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" id="confirmCancel" type="button" autofocus>Cancel</button>
+            <button class="btn btn-danger" id="confirmOk" type="button">Confirm</button>
+        </div>
+    </dialog>
+
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 </body>
-
 </html>

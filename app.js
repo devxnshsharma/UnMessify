@@ -337,13 +337,11 @@ function computeTodayContext(profile, expenses, derived) {
         const percentDiff = Math.round(((todayTotal - avg7d) / avg7d) * 100);
         if (percentDiff > 20) {
             insights.push({
-                icon: '⬆️',
                 text: `Today is ${percentDiff}% higher than your 7-day average`,
                 type: 'warning'
             });
         } else if (percentDiff < -20) {
             insights.push({
-                icon: '⬇️',
                 text: `Today is ${Math.abs(percentDiff)}% lower than your 7-day average`,
                 type: 'good'
             });
@@ -359,7 +357,6 @@ function computeTodayContext(profile, expenses, derived) {
     if (topMeal && topMeal[1] > todayTotal * 0.5) {
         const mealNames = { breakfast: 'Breakfast', lunch: 'Lunch', snacks: 'Snacks', dinner: 'Dinner' };
         insights.push({
-            icon: '🍽️',
             text: `${mealNames[topMeal[0]] || topMeal[0]} accounts for ${Math.round(topMeal[1] / todayTotal * 100)}% of today's spend`,
             type: 'info'
         });
@@ -370,7 +367,6 @@ function computeTodayContext(profile, expenses, derived) {
     const vegCost = todayExpenses.filter(e => e.itemType === 'veg').reduce((s, e) => s + e.cost, 0);
     if (chickenCost > vegCost + 100) {
         insights.push({
-            icon: '🍗',
             text: `Chicken items cost ₹${chickenCost - vegCost} more than veg alternatives`,
             type: 'info'
         });
@@ -386,7 +382,6 @@ function computeTodayContext(profile, expenses, derived) {
         const dayNames = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
         if (dayOfWeek === 5 || dayOfWeek === 6) { // Friday or Saturday
             insights.push({
-                icon: '📅',
                 text: `${dayNames[dayOfWeek]} are typically your highest-spend days`,
                 type: 'warning'
             });
@@ -457,7 +452,6 @@ function computeYesterdayDelta(profile, expenses, derived) {
     const burnDelta = Math.round(derived.burnRateOverall - yesterdayDerived.burnRateOverall);
     if (Math.abs(burnDelta) >= 10) {
         deltas.push({
-            icon: burnDelta > 0 ? '↑' : '↓',
             text: `Burn rate ${burnDelta > 0 ? 'increased' : 'decreased'} by ₹${Math.abs(burnDelta)}/day`,
             type: burnDelta > 0 ? 'warning' : 'good'
         });
@@ -467,7 +461,6 @@ function computeYesterdayDelta(profile, expenses, derived) {
     const safeDelta = Math.round(derived.dailySafeLimit - yesterdayDerived.dailySafeLimit);
     if (Math.abs(safeDelta) >= 10) {
         deltas.push({
-            icon: safeDelta > 0 ? '↑' : '↓',
             text: `Safe limit ${safeDelta > 0 ? 'increased' : 'reduced'} by ₹${Math.abs(safeDelta)}`,
             type: safeDelta > 0 ? 'good' : 'warning'
         });
@@ -478,7 +471,6 @@ function computeYesterdayDelta(profile, expenses, derived) {
     const snackSpend = todayExpenses.filter(e => e.mealType === 'snacks').reduce((s, e) => s + e.cost, 0);
     if (snackSpend > derived.dailySafeLimit * 0.3) {
         deltas.push({
-            icon: '⚠',
             text: 'Snack spending spiked today',
             type: 'warning'
         });
@@ -528,7 +520,6 @@ function calculatePersonality(profile, expenses, derived) {
     // Determine personality
     if (weekendAvg > weekdayAvg * 1.3 && weekendDays >= 2) {
         return {
-            icon: '🔥',
             label: 'Weekend Spender',
             desc: 'You tend to spend more on weekends. Consider weekend boost mode!'
         };
@@ -536,7 +527,6 @@ function calculatePersonality(profile, expenses, derived) {
 
     if (snackPercent > 15) {
         return {
-            icon: '☕',
             label: 'Snack Lover',
             desc: 'Snacks and beverages make up a significant portion of your spending.'
         };
@@ -544,7 +534,6 @@ function calculatePersonality(profile, expenses, derived) {
 
     if (proteinPercent > 40) {
         return {
-            icon: '🍗',
             label: 'Protein Focused',
             desc: 'You prefer chicken and paneer dishes. They cost more but you get your protein!'
         };
@@ -552,14 +541,12 @@ function calculatePersonality(profile, expenses, derived) {
 
     if (isConsistent && derived.creditsUsedRatio < derived.timeElapsedRatio) {
         return {
-            icon: '🐢',
             label: 'Conservative Eater',
             desc: 'You spend consistently and stay under budget. Great discipline!'
         };
     }
 
     return {
-        icon: '⚖️',
         label: 'Balanced Spender',
         desc: 'Your spending patterns are well-distributed across categories and days.'
     };
@@ -721,7 +708,7 @@ const adviceRules = [
             `You're on track! Maintain your current spending pattern to finish the month with ~₹${Math.abs(Math.round(derived.surplusOrDeficit))} ${derived.surplusOrDeficit >= 0 ? 'surplus' : 'to spare'}.`,
         severity: 'low',
         category: 'positive',
-        title: '✅ Great Progress'
+        title: 'Great Progress'
     },
     {
         id: 'overspending_early',
@@ -732,7 +719,7 @@ const adviceRules = [
             `You've used ${Math.round(derived.creditsUsedRatio * 100)}% of credits in ${Math.round(derived.timeElapsedRatio * 100)}% of the month. Consider reducing spending for the next ${Math.max(3, Math.round(derived.remainingDays / 3))} days.`,
         severity: 'high',
         category: 'spend_control',
-        title: '⚠️ Early Overspending'
+        title: 'Early Overspending'
     },
     {
         id: 'exhaustion_warning',
@@ -745,7 +732,7 @@ const adviceRules = [
         },
         severity: 'high',
         category: 'prediction',
-        title: '🚨 Credit Exhaustion Alert'
+        title: 'Credit Exhaustion Alert'
     },
     {
         id: 'frequent_chicken',
@@ -760,7 +747,7 @@ const adviceRules = [
         },
         severity: 'medium',
         category: 'category_mix',
-        title: '🍗 Chicken Frequency'
+        title: 'Chicken Frequency'
     },
     {
         id: 'dessert_spending',
@@ -774,7 +761,7 @@ const adviceRules = [
         },
         severity: 'medium',
         category: 'luxury',
-        title: '🍰 Dessert Alert'
+        title: 'Dessert Alert'
     },
     {
         id: 'daily_limit_exceeded',
@@ -784,7 +771,7 @@ const adviceRules = [
             `Today's spending (₹${derived.todaySpend}) exceeded your safe limit (₹${derived.dailySafeLimit}). Consider a lighter dinner or skip snacks to balance.`,
         severity: 'high',
         category: 'daily',
-        title: '📊 Daily Limit Exceeded'
+        title: 'Daily Limit Exceeded'
     },
     {
         id: 'weekend_boost_suggestion',
@@ -799,7 +786,7 @@ const adviceRules = [
             'Tip: Enable "Weekend Boost" in preferences to save credits on weekdays and enjoy more on weekends.',
         severity: 'low',
         category: 'tip',
-        title: '💡 Weekend Boost'
+        title: 'Weekend Boost'
     },
     {
         id: 'surplus_projection',
@@ -809,7 +796,7 @@ const adviceRules = [
             `Great news! At current pace, you'll finish with ~₹${Math.round(derived.surplusOrDeficit)} surplus. You can afford a bit more flexibility.`,
         severity: 'low',
         category: 'positive',
-        title: '🎉 Surplus Projected'
+        title: 'Surplus Projected'
     },
     {
         id: 'queue_risk',
@@ -819,7 +806,7 @@ const adviceRules = [
             `Credits are critically low (₹${derived.remainingCredits}). You may need to use cash and face longer queues for the remaining ${derived.remainingDays} days.`,
         severity: 'high',
         category: 'warning',
-        title: '🚶 Queue Risk'
+        title: 'Queue Risk'
     }
 ];
 
@@ -950,7 +937,7 @@ function formatDate(date) {
 }
 
 function formatDateDisplay(dateStr) {
-    const date = new Date(dateStr);
+    const date = new Date(`${dateStr}T12:00:00`);
     const options = { month: 'short', day: 'numeric' };
     return date.toLocaleDateString('en-IN', options);
 }
@@ -965,21 +952,16 @@ function formatCurrency(amount) {
 
 function showToast(message, type = 'success') {
     const container = document.getElementById('toastContainer');
-    const icons = {
-        success: '✅',
-        warning: '⚠️',
-        error: '❌'
-    };
-
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
     toast.innerHTML = `
-        <span class="toast-icon">${icons[type]}</span>
-        <span class="toast-message">${message}</span>
-        <button class="toast-close" onclick="this.parentElement.remove()">×</button>
+        <span class="toast-message"></span>
+        <button class="toast-close" type="button" aria-label="Dismiss notification">×</button>
     `;
 
-    container.appendChild(toast);
+    toast.querySelector('.toast-message').textContent = message;
+    toast.querySelector('.toast-close').onclick = () => toast.remove();
+    container.replaceChildren(toast);
 
     // Auto-remove after 4 seconds
     setTimeout(() => {
@@ -995,23 +977,18 @@ function showConfirmModal(title, message, onConfirm) {
     document.getElementById('confirmTitle').textContent = title;
     document.getElementById('confirmMessage').textContent = message;
 
-    modal.setAttribute('aria-hidden', 'false');
-
     const confirmBtn = document.getElementById('confirmOk');
     const cancelBtn = document.getElementById('confirmCancel');
-
-    const cleanup = () => {
-        modal.setAttribute('aria-hidden', 'true');
-        confirmBtn.onclick = null;
-        cancelBtn.onclick = null;
-    };
-
     confirmBtn.onclick = () => {
-        cleanup();
+        modal.close();
         onConfirm();
     };
-
-    cancelBtn.onclick = cleanup;
+    cancelBtn.onclick = () => modal.close();
+    modal.addEventListener('close', () => {
+        confirmBtn.onclick = null;
+        cancelBtn.onclick = null;
+    }, { once: true });
+    modal.showModal();
 }
 
 // ==========================================
@@ -1043,29 +1020,46 @@ class UnmessifyApp {
     }
 
     setupEventListeners() {
-        // Continue as Guest button (returning users)
-        const continueGuestBtn = document.getElementById('continueGuestBtn');
-        if (continueGuestBtn) {
-            continueGuestBtn.addEventListener('click', () => {
-                this.showMainApp();
-                this.switchTab('expense');
-            });
-        }
+        document.getElementById('quickSetupForm').addEventListener('submit', (event) => {
+            event.preventDefault();
+            this.handleQuickSetup(event.target);
+        });
 
-        // Quick Setup form (new users)
-        const quickSetupForm = document.getElementById('quickSetupForm');
-        if (quickSetupForm) {
-            quickSetupForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                this.handleQuickSetup(e.target);
-            });
-        }
+        window.addEventListener('hashchange', () => {
+            if (!this.profile) return;
+            this.showView(true);
+            this.renderCharts();
+        });
 
-        // Tab navigation
-        document.querySelectorAll('.tab').forEach(tab => {
-            tab.addEventListener('click', () => {
-                this.switchTab(tab.dataset.tab);
-            });
+        const expenseDialog = document.getElementById('expenseDialog');
+        document.querySelectorAll('[data-log-expense]').forEach(button => {
+            button.addEventListener('click', () => expenseDialog.showModal());
+        });
+        document.getElementById('closeExpenseButton').addEventListener('click', () => expenseDialog.close());
+        document.getElementById('expensesList').addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-expense-id]');
+            if (button) this.deleteExpense(button.dataset.expenseId);
+        });
+
+        const expenseSearch = document.getElementById('expenseSearch');
+        const mealFilters = document.getElementById('mealFilters');
+        const selectMeal = (button) => {
+            mealFilters.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+            button.setAttribute('aria-pressed', 'true');
+            this.renderHistory(true);
+        };
+        const clearFilters = () => {
+            expenseSearch.value = '';
+            selectMeal(mealFilters.querySelector('[data-meal-filter=""]'));
+        };
+        expenseSearch.addEventListener('input', () => this.renderHistory(true));
+        mealFilters.addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-meal-filter]');
+            if (button) selectMeal(button);
+        });
+        document.getElementById('clearExpenseFilters').addEventListener('click', () => {
+            clearFilters();
+            expenseSearch.focus();
         });
 
         // Setup form
@@ -1097,24 +1091,18 @@ class UnmessifyApp {
             }
         });
 
-        // What-If Simulator buttons - with toggle collapse
-        document.querySelectorAll('.sim-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const amount = parseInt(btn.dataset.amount);
-                const isCurrentlyActive = btn.classList.contains('active');
-
-                // If clicking the same active button, collapse/toggle off
-                if (isCurrentlyActive) {
-                    btn.classList.remove('active');
+        const simulationButtons = document.querySelectorAll('.sim-btn');
+        simulationButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const selected = button.getAttribute('aria-pressed') === 'true';
+                simulationButtons.forEach(item => item.setAttribute('aria-pressed', 'false'));
+                if (selected) {
                     document.getElementById('simulatorResult').classList.add('hidden');
                     return;
                 }
 
-                // Otherwise, show simulation for this amount
-                this.handleSimulation(amount);
-                // Update active state
-                document.querySelectorAll('.sim-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
+                button.setAttribute('aria-pressed', 'true');
+                this.handleSimulation(Number(button.dataset.amount));
             });
         });
 
@@ -1127,7 +1115,9 @@ class UnmessifyApp {
             }
         });
 
-        document.getElementById('importDataInput').addEventListener('change', (e) => {
+        const importInput = document.getElementById('importDataInput');
+        document.getElementById('importDataBtn').addEventListener('click', () => importInput.click());
+        importInput.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
                 importState(e.target.files[0], (state) => {
                     this.profile = state.profile;
@@ -1135,6 +1125,7 @@ class UnmessifyApp {
                     this.save();
                     this.render();
                 });
+                importInput.value = '';
             }
         });
 
@@ -1146,17 +1137,21 @@ class UnmessifyApp {
                     this.profile = null;
                     this.expenses = [];
                     localStorage.removeItem(STORAGE_KEY);
+                    history.replaceState(null, '', location.pathname + location.search);
+                    document.getElementById('quickSetupForm').reset();
+                    document.getElementById('expenseForm').reset();
+                    document.getElementById('expenseDate').value = formatDate(new Date());
+                    clearFilters();
+                    simulationButtons.forEach(item => item.setAttribute('aria-pressed', 'false'));
+                    document.getElementById('simulatorResult').classList.add('hidden');
+                    this.clearFormErrors();
                     this.render();
+                    document.getElementById('onboardingTitle').focus();
                     showToast('All data cleared.', 'success');
                 }
             );
         });
 
-        // Set start date default and constraints
-        const startDateInput = document.getElementById('startDate');
-        const today = new Date();
-        const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-        startDateInput.value = formatDate(firstOfMonth);
     }
 
     handleQuickSetup(form) {
@@ -1167,7 +1162,7 @@ class UnmessifyApp {
 
         this.profile = {
             userType: 'hostel_student',
-            userName: formData.get('userName') || 'Student',
+            userName: formData.get('userName').trim(),
             monthlyCredits: parseFloat(document.getElementById('quickCredits').value) || 6000,
             monthDays: daysInMonth,
             startDate: formatDate(startOfMonth),
@@ -1184,13 +1179,11 @@ class UnmessifyApp {
             }
         };
 
-        // Save last active
-        this.profile.lastActive = new Date().toISOString();
-
         this.save();
+        history.replaceState(null, '', '#overview');
         this.render();
-        this.switchTab('expense');
-        showToast(`Hello, ${this.profile.userName}! Add your first expense.`, 'success');
+        document.getElementById('overviewHeading').focus();
+        showToast('Your credit plan is ready.');
     }
 
     handleSimulation(amount) {
@@ -1201,36 +1194,27 @@ class UnmessifyApp {
         document.getElementById('simAmount').textContent = `₹${amount}`;
         document.getElementById('simExhaustion').textContent = `Exhaustion shifts to ${result.exhaustionDate}`;
 
-        const riskLabels = { safe: '✅ Safe', watch: '⚠️ Watch', danger: '🚨 Danger' };
+        const riskLabels = { safe: 'Low', watch: 'Elevated', danger: 'High' };
         document.getElementById('simRiskLevel').textContent = riskLabels[result.risk];
         document.getElementById('simRiskLevel').className = `sim-risk-${result.risk}`;
 
         document.getElementById('simulatorResult').classList.remove('hidden');
     }
 
-    switchTab(tabName) {
-        // Update tab buttons
-        document.querySelectorAll('.tab').forEach(tab => {
-            tab.classList.toggle('active', tab.dataset.tab === tabName);
-            tab.setAttribute('aria-selected', tab.dataset.tab === tabName);
+    showView(focusHeading = false) {
+        const panels = document.querySelectorAll('.workspace-view');
+        const requested = location.hash.slice(1);
+        const active = Array.from(panels).find(panel => panel.id === requested) || panels[0];
+
+        panels.forEach(panel => panel.classList.toggle('hidden', panel !== active));
+        document.querySelectorAll('[data-view]').forEach(link => {
+            if (link.dataset.view === active.id) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
         });
 
-        // Update tab panels
-        document.querySelectorAll('.tab-panel').forEach(panel => {
-            panel.classList.toggle('active', panel.id === `${tabName}Panel`);
-        });
-    }
-
-    showMainApp() {
-        document.getElementById('authScreen').classList.add('hidden');
-        document.getElementById('dashboardSection').classList.remove('hidden');
-        document.getElementById('forms').classList.remove('hidden');
-        document.getElementById('history').classList.remove('hidden');
-
-        // Update last active timestamp
-        if (this.profile) {
-            this.profile.lastActive = new Date().toISOString();
-            this.save();
+        if (focusHeading) {
+            window.scrollTo(0, 0);
+            active.querySelector('h1').focus({ preventScroll: true });
         }
     }
 
@@ -1247,8 +1231,9 @@ class UnmessifyApp {
         // Clear any previous errors
         this.clearFormErrors();
 
-        // Create or update profile
+        // Update the plan while keeping the rest of the profile.
         this.profile = {
+            ...this.profile,
             userType: formData.get('userType'),
             monthlyCredits: parseFloat(formData.get('monthlyCredits')),
             monthDays: parseInt(formData.get('monthDays')),
@@ -1261,8 +1246,7 @@ class UnmessifyApp {
 
         this.save();
         this.render();
-        this.switchTab('expense');
-        showToast('Profile saved successfully!', 'success');
+        showToast('Credit plan saved.');
     }
 
     validateSetupForm(formData) {
@@ -1287,11 +1271,7 @@ class UnmessifyApp {
     }
 
     handleExpenseSubmit(form) {
-        if (!this.profile) {
-            showToast('Please set up your profile first.', 'warning');
-            this.switchTab('setup');
-            return;
-        }
+        if (!this.profile) return;
 
         const formData = new FormData(form);
 
@@ -1325,7 +1305,9 @@ class UnmessifyApp {
         document.getElementById('expenseDate').value = formatDate(new Date());
         document.getElementById('mealType').value = 'lunch';
 
-        showToast('Expense added!', 'success');
+        document.getElementById('expenseDialog').close();
+        if (document.activeElement === document.body) document.getElementById('headerLogButton').focus();
+        showToast('Expense logged.');
     }
 
     validateExpenseForm(formData) {
@@ -1370,11 +1352,7 @@ class UnmessifyApp {
     }
 
     handlePreferencesSubmit(form) {
-        if (!this.profile) {
-            showToast('Please set up your profile first.', 'warning');
-            this.switchTab('setup');
-            return;
-        }
+        if (!this.profile) return;
 
         const formData = new FormData(form);
 
@@ -1392,7 +1370,7 @@ class UnmessifyApp {
 
         this.save();
         this.render();
-        showToast('Preferences saved!', 'success');
+        showToast('Preferences saved.');
     }
 
     deleteExpense(id) {
@@ -1403,29 +1381,35 @@ class UnmessifyApp {
                 this.expenses = this.expenses.filter(exp => exp.id !== id);
                 this.save();
                 this.render();
-                showToast('Expense deleted.', 'success');
+                const nextButton = document.querySelector('#expensesList .expense-delete');
+                (nextButton || document.getElementById('expensesHeading')).focus();
+                showToast('Expense deleted.');
             }
         );
     }
 
     showFormErrors(errors) {
+        this.clearFormErrors();
+        let firstInput;
         Object.entries(errors).forEach(([field, message]) => {
             const errorEl = document.getElementById(`${field}Error`);
             const inputEl = document.getElementById(field);
-
-            if (errorEl) {
-                errorEl.textContent = message;
-            }
+            if (errorEl) errorEl.textContent = message;
             if (inputEl) {
-                inputEl.classList.add('error');
-                inputEl.focus();
+                inputEl.setAttribute('aria-invalid', 'true');
+                if (errorEl) inputEl.setAttribute('aria-describedby', errorEl.id);
+                firstInput ??= inputEl;
             }
         });
+        firstInput?.focus();
     }
 
     clearFormErrors() {
         document.querySelectorAll('.form-error').forEach(el => el.textContent = '');
-        document.querySelectorAll('.form-input.error, .form-select.error').forEach(el => el.classList.remove('error'));
+        document.querySelectorAll('[aria-invalid="true"]').forEach(el => {
+            el.removeAttribute('aria-invalid');
+            el.removeAttribute('aria-describedby');
+        });
     }
 
     updateSafeLimitPreview() {
@@ -1459,51 +1443,16 @@ class UnmessifyApp {
     }
 
     render() {
-        if (!this.profile) {
-            // Show auth screen - signup view for new users
-            document.getElementById('authScreen').classList.remove('hidden');
-            document.getElementById('loginView').classList.add('hidden');
-            document.getElementById('signupView').classList.remove('hidden');
-            document.getElementById('dashboardSection').classList.add('hidden');
-            document.getElementById('forms').classList.add('hidden');
-            document.getElementById('history').classList.add('hidden');
-            return;
-        }
+        const hasProfile = Boolean(this.profile);
+        document.getElementById('authScreen').classList.toggle('hidden', hasProfile);
+        ['workspace', 'mainNav', 'headerLogButton'].forEach(id => {
+            document.getElementById(id).classList.toggle('hidden', !hasProfile);
+        });
+        if (!hasProfile) return;
 
-        // Check if returning user (has profile but not in main app view)
-        const authScreen = document.getElementById('authScreen');
-        if (!authScreen.classList.contains('hidden')) {
-            // Show login view for returning users
-            document.getElementById('loginView').classList.remove('hidden');
-            document.getElementById('signupView').classList.add('hidden');
-
-            // Update last session info
-            if (this.profile.lastActive) {
-                const lastDate = new Date(this.profile.lastActive);
-                const now = new Date();
-                const diffMs = now - lastDate;
-                const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-                const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-
-                let activeText = 'Just now';
-                if (diffDays > 0) activeText = `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
-                else if (diffHours > 0) activeText = `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-
-                document.getElementById('lastActiveText').textContent = `Last active: ${activeText}`;
-            }
-
-            // Show remaining credits
-            const tempDerived = computeDerivedData(this.profile, this.expenses);
-            document.getElementById('lastCreditsText').textContent = `You had ${formatCurrency(tempDerived.remainingCredits)} remaining`;
-        }
-
-        // Show main app
-        this.showMainApp();
-
-        // Compute derived data
+        this.showView();
         this.derived = computeDerivedData(this.profile, this.expenses);
 
-        // Update all UI components
         this.renderStatusStrip();
         this.renderMetrics();
         this.renderPredictions();
@@ -1512,10 +1461,15 @@ class UnmessifyApp {
         this.renderPersonalization();
         this.renderNewWidgets();
         this.renderHistory();
-        this.populatePreferencesForm();
+        this.populateSettingsForms();
 
-        // Update charts
-        if (window.updateCharts) {
+        const activeSimulation = document.querySelector('.sim-btn[aria-pressed="true"]');
+        if (activeSimulation) this.handleSimulation(Number(activeSimulation.dataset.amount));
+        this.renderCharts();
+    }
+
+    renderCharts() {
+        if (window.updateCharts && !document.getElementById('insights').classList.contains('hidden')) {
             window.updateCharts(this.profile, this.expenses, this.derived);
         }
     }
@@ -1594,21 +1548,21 @@ class UnmessifyApp {
             healthLabel.textContent = 'Excellent';
             healthLabel.classList.add('excellent');
             healthFill.classList.add('excellent');
-            healthTip.textContent = '🎉 Your budget is healthy! Keep up the great work.';
+            healthTip.textContent = 'Your spending is well within your budget.';
         } else if (score >= 60) {
             healthLabel.textContent = 'Good';
             healthFill.classList.add('good');
-            healthTip.textContent = '👍 You\'re on track. A little more discipline and you\'ll be excellent!';
+            healthTip.textContent = 'Your spending is on track.';
         } else if (score >= 40) {
             healthLabel.textContent = 'Needs Attention';
             healthLabel.classList.add('warning');
             healthFill.classList.add('warning');
-            healthTip.textContent = '⚠️ Watch your spending. Try to stay closer to your daily limit.';
+            healthTip.textContent = 'Watch your spending. Try to stay closer to your daily limit.';
         } else {
             healthLabel.textContent = 'Critical';
             healthLabel.classList.add('danger');
             healthFill.classList.add('danger');
-            healthTip.textContent = '🚨 Your spending is high. Cut back immediately to avoid running out.';
+            healthTip.textContent = 'Your spending is high. Cut back immediately to avoid running out.';
         }
     }
 
@@ -1639,24 +1593,18 @@ class UnmessifyApp {
 
         streakNumber.textContent = streak;
 
-        // Update badges
+        let nextMilestone;
         streakBadges.forEach(badge => {
-            const requiredDays = parseInt(badge.dataset.days);
-            badge.classList.toggle('earned', streak >= requiredDays);
+            const requiredDays = Number(badge.dataset.days);
+            const earned = streak >= requiredDays;
+            badge.classList.toggle('earned', earned);
+            badge.setAttribute('aria-label', `${requiredDays}-day milestone ${earned ? 'reached' : 'upcoming'}`);
+            if (!earned && !nextMilestone) nextMilestone = requiredDays;
         });
 
-        // Update message
-        if (streak === 0) {
-            streakMessage.textContent = 'Start spending under your daily limit to build your streak!';
-        } else if (streak < 3) {
-            streakMessage.textContent = `Great start! Keep going for a 3-day streak! 🥉`;
-        } else if (streak < 7) {
-            streakMessage.textContent = `${streak} days strong! Week warrior badge at 7 days! 🥈`;
-        } else if (streak < 14) {
-            streakMessage.textContent = `Amazing ${streak}-day streak! Fortnight champion awaits! 🥇`;
-        } else {
-            streakMessage.textContent = `Incredible ${streak}-day streak! You're a savings master! 🏆`;
-        }
+        streakMessage.textContent = nextMilestone
+            ? `Your next milestone is ${nextMilestone} days under budget.`
+            : 'You reached the 30-day milestone.';
     }
 
     renderWeeklySavings() {
@@ -1682,16 +1630,16 @@ class UnmessifyApp {
         if (saved > 0) {
             savingsComparison.textContent = `${Math.round(fillPercent)}% of budget saved`;
             if (this.derived.surplusOrDeficit > 500) {
-                savingsTip.textContent = '🎉 Amazing savings this month!';
+                savingsTip.textContent = 'Amazing savings this month!';
             } else if (this.derived.surplusOrDeficit > 0) {
-                savingsTip.textContent = '👍 Good progress! On track to finish with surplus.';
+                savingsTip.textContent = 'Good progress! On track to finish with surplus.';
             } else {
                 savingsTip.textContent = 'Keep it up! Every rupee saved counts.';
             }
         } else {
             savingsComparison.textContent = 'Over budget so far';
             if (this.derived.surplusOrDeficit < -200) {
-                savingsTip.textContent = '⚠️ Consider reducing daily spend to avoid running out.';
+                savingsTip.textContent = 'Consider reducing daily spend to avoid running out.';
             } else {
                 savingsTip.textContent = 'Try smaller portions or veg options tomorrow.';
             }
@@ -1801,7 +1749,6 @@ class UnmessifyApp {
             contextCard.classList.remove('hidden');
             contextInsights.innerHTML = insights.map(i => `
                 <li class="context-item ${i.type}">
-                    <span class="context-icon">${i.icon}</span>
                     <span class="context-text">${i.text}</span>
                 </li>
             `).join('');
@@ -1818,7 +1765,6 @@ class UnmessifyApp {
             deltaStrip.classList.remove('hidden');
             deltaItems.innerHTML = deltas.map(d => `
                 <span class="delta-item ${d.type}">
-                    <span class="delta-arrow">${d.icon}</span>
                     <span class="delta-text">${d.text}</span>
                 </span>
             `).join('');
@@ -1827,9 +1773,17 @@ class UnmessifyApp {
         }
 
         // 3-Day Forecast
+        const hasExpenses = this.expenses.length > 0;
+        document.getElementById('forecastBody').classList.toggle('hidden', !hasExpenses);
+        document.getElementById('forecastEmpty').classList.toggle('hidden', hasExpenses);
+
         const forecasts = computeForecast(this.profile, this.expenses, this.derived);
         forecasts.forEach((f, i) => {
-            document.getElementById(`forecast${i + 1}`).textContent = `₹${f.safeSpend} safe`;
+            const forecastDate = new Date();
+            forecastDate.setDate(forecastDate.getDate() + f.day);
+            const forecastAmount = document.getElementById(`forecast${i + 1}`);
+            forecastAmount.textContent = `${formatCurrency(f.safeSpend)} limit`;
+            forecastAmount.previousElementSibling.textContent = i === 0 ? 'Tomorrow' : formatDateDisplay(formatDate(forecastDate));
             const riskEl = document.getElementById(`forecastRisk${i + 1}`);
             riskEl.textContent = f.riskLabel;
             riskEl.className = `forecast-risk ${f.risk}`;
@@ -1843,7 +1797,6 @@ class UnmessifyApp {
 
         if (personality) {
             personalityCard.classList.remove('hidden');
-            document.getElementById('personalityIcon').textContent = personality.icon;
             document.getElementById('personalityLabel').textContent = personality.label;
             document.getElementById('personalityDesc').textContent = personality.desc;
         } else {
@@ -1883,13 +1836,25 @@ class UnmessifyApp {
         document.getElementById('totalCredits').textContent = formatCurrency(this.profile.monthlyCredits);
         document.getElementById('spentCredits').textContent = formatCurrency(this.derived.totalSpent);
         document.getElementById('remainingCredits').textContent = formatCurrency(this.derived.remainingCredits);
+        document.getElementById('remainingDays').textContent = this.derived.remainingDays;
+
+        const day = value => new Date(`${value}T12:00:00`);
+        const dateFormat = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+        const start = day(this.profile.startDate);
+        const end = day(this.derived.endDate);
+        document.getElementById('cycleLabel').textContent = dateFormat.formatRange
+            ? dateFormat.formatRange(start, end)
+            : `${dateFormat.format(start)} – ${dateFormat.format(end)}`;
+        document.getElementById('greeting').textContent = this.profile.userName?.trim()
+            ? `Hi, ${this.profile.userName}. Here’s where your credits stand.`
+            : 'Your mess credits at a glance.';
 
         // Update risk badge
         const badge = document.getElementById('riskBadge');
         const riskLabels = {
-            safe: 'Safe',
-            watch: 'Watch',
-            danger: 'Danger'
+            safe: 'On track',
+            watch: 'Watch spending',
+            danger: 'At risk'
         };
 
         badge.className = `risk-badge badge-${this.derived.riskLevel}`;
@@ -1902,23 +1867,25 @@ class UnmessifyApp {
         document.getElementById('dailySafeLimit').textContent = formatCurrency(this.derived.dailySafeLimit);
 
         // Today's progress
+        const overLimit = this.derived.todaySpend > this.derived.dailySafeLimit;
         const todayPercent = this.derived.dailySafeLimit > 0
             ? Math.min(100, (this.derived.todaySpend / this.derived.dailySafeLimit) * 100)
-            : 0;
+            : overLimit ? 100 : 0;
+        document.getElementById('todayProgress').setAttribute('aria-valuenow', Math.round(todayPercent));
         const progressFill = document.getElementById('todayProgressFill');
         progressFill.style.width = `${todayPercent}%`;
         progressFill.className = 'progress-fill ' + (
-            todayPercent > 100 ? 'danger' : todayPercent > 80 ? 'risk' : 'safe'
+            overLimit ? 'danger' : todayPercent > 80 ? 'risk' : 'safe'
         );
 
         // Today hint
         const todayHint = document.getElementById('todayHint');
         if (this.derived.todaySpend === 0) {
-            todayHint.textContent = 'No expenses today yet';
+            todayHint.textContent = 'No expenses logged today.';
         } else if (this.derived.todaySpend > this.derived.dailySafeLimit) {
             todayHint.textContent = `Over limit by ${formatCurrency(this.derived.todaySpend - this.derived.dailySafeLimit)}`;
         } else {
-            todayHint.textContent = `${formatCurrency(this.derived.dailySafeLimit - this.derived.todaySpend)} remaining for today`;
+            todayHint.textContent = `${formatCurrency(this.derived.dailySafeLimit - this.derived.todaySpend)} left in today’s limit.`;
         }
 
         // Burn rates
@@ -1928,82 +1895,76 @@ class UnmessifyApp {
 
         // Month progress
         document.getElementById('daysInfo').textContent = `Day ${this.derived.daysElapsed} of ${this.profile.monthDays}`;
-        document.getElementById('creditsUsedPercent').textContent = `${Math.round(this.derived.creditsUsedRatio * 100)}% used`;
-        document.getElementById('timeProgress').style.width = `${this.derived.timeElapsedRatio * 100}%`;
+        const usedPercent = Math.round(this.derived.creditsUsedRatio * 100);
+        document.getElementById('creditsUsedPercent').textContent = `${usedPercent}% used`;
+        document.getElementById('balanceDialPercent').textContent = `${usedPercent}%`;
+        document.getElementById('balanceDial').style.setProperty('--dial-progress', `${Math.min(100, usedPercent)}%`);
+        document.getElementById('timeProgress').style.width = `${Math.min(100, this.derived.timeElapsedRatio * 100)}%`;
 
         const creditsProgress = document.getElementById('creditsProgress');
-        creditsProgress.style.width = `${this.derived.creditsUsedRatio * 100}%`;
+        creditsProgress.style.width = `${Math.min(100, this.derived.creditsUsedRatio * 100)}%`;
         creditsProgress.classList.toggle('danger', this.derived.creditsUsedRatio > this.derived.timeElapsedRatio + 0.1);
     }
 
     renderPredictions() {
-        const exhaustionCard = document.getElementById('exhaustionCard');
-        const predictionMain = exhaustionCard.querySelector('.prediction-main');
+        const predictionMain = document.querySelector('#exhaustionCard .prediction-main');
+        const detail = document.getElementById('surplusDeficit');
+        const confidenceMeter = document.getElementById('confidenceMeter');
+        const confidenceReason = document.getElementById('confidenceReason');
+        const hasExpenses = this.expenses.length > 0;
+        const predicted = this.derived.predictedExhaustionDate;
+        const end = this.derived.endDate;
 
-        if (this.derived.predictedExhaustionDate) {
-            const exhaustDate = new Date(this.derived.predictedExhaustionDate);
-            const day = exhaustDate.getDate();
-            const month = exhaustDate.toLocaleDateString('en-IN', { month: 'short' });
+        predictionMain.classList.toggle('hidden', !hasExpenses);
+        confidenceMeter.classList.toggle('hidden', !hasExpenses);
+        confidenceReason.classList.toggle('hidden', !hasExpenses);
 
-            predictionMain.innerHTML = `
-                <span class="prediction-date">${month} ${day}</span>
-                <span class="prediction-label">Predicted exhaustion date</span>
-            `;
-
-            // Compare with month end
-            const endDate = new Date(this.derived.endDate);
-            const surplusDeficit = document.getElementById('surplusDeficit');
-
-            if (exhaustDate > endDate) {
-                surplusDeficit.innerHTML = `
-                    <span class="detail-icon">💰</span>
-                    <span class="detail-text">Projected surplus: ~${formatCurrency(Math.abs(this.derived.surplusOrDeficit))}</span>
-                `;
-                surplusDeficit.style.background = 'var(--safe-surface)';
-            } else {
-                const daysShort = Math.ceil((endDate - exhaustDate) / (1000 * 60 * 60 * 24));
-                surplusDeficit.innerHTML = `
-                    <span class="detail-icon">⚠️</span>
-                    <span class="detail-text">Credits may run out ${daysShort} day(s) early</span>
-                `;
-                surplusDeficit.style.background = 'var(--danger-surface)';
-            }
+        const predictionDate = predictionMain.querySelector('.prediction-date');
+        const predictionLabel = predictionMain.querySelector('.prediction-label');
+        if (!hasExpenses) {
+            detail.textContent = 'Log an expense to see how long your credits could last.';
+            detail.className = 'prediction-detail muted';
+        } else if (!predicted || predicted > end) {
+            predictionDate.textContent = 'On pace to last';
+            predictionLabel.textContent = 'Based on your current spending';
+            detail.textContent = this.derived.surplusOrDeficit > 0
+                ? `Estimated leftover credits: ${formatCurrency(this.derived.surplusOrDeficit)}`
+                : 'Your credits are projected to cover this cycle.';
+            detail.className = 'prediction-detail prediction-safe';
         } else {
-            predictionMain.innerHTML = `
-                <span class="prediction-date">∞</span>
-                <span class="prediction-label">No exhaustion predicted</span>
-            `;
-            document.getElementById('surplusDeficit').innerHTML = `
-                <span class="detail-icon">✨</span>
-                <span class="detail-text">Looking good!</span>
-            `;
+            predictionDate.textContent = formatDateDisplay(predicted);
+            predictionLabel.textContent = 'Estimated run-out date';
+            const daysShort = Math.round((new Date(end) - new Date(predicted)) / 86400000);
+            detail.textContent = daysShort
+                ? `Credits may run out ${daysShort} ${daysShort === 1 ? 'day' : 'days'} early.`
+                : 'Credits may run out on the last day of this cycle.';
+            detail.className = 'prediction-detail prediction-watch';
         }
+        if (!hasExpenses) return;
 
         // Visual Confidence Meter
         const confidencePercent = getConfidencePercent(this.expenses.length, this.derived.daysElapsed);
         const confidenceFill = document.getElementById('confidenceFill');
         const confidencePercentEl = document.getElementById('confidencePercent');
-        const confidenceReason = document.getElementById('confidenceReason');
-
         confidenceFill.style.width = `${confidencePercent}%`;
-        confidencePercentEl.textContent = `${confidencePercent}%`;
+        confidencePercentEl.textContent = `${confidencePercent}% confidence`;
 
         // Set color based on confidence
         if (confidencePercent >= 70) {
             confidenceFill.style.background = 'var(--safe)';
         } else if (confidencePercent >= 40) {
-            confidenceFill.style.background = 'var(--primary-yellow)';
+            confidenceFill.style.background = 'var(--warning)';
         } else {
-            confidenceFill.style.background = 'var(--primary-red)';
+            confidenceFill.style.background = 'var(--danger)';
         }
 
         // Confidence reason text
         if (confidencePercent < 30) {
-            confidenceReason.textContent = `Only ${this.expenses.length} expenses and ${this.derived.daysElapsed} days of data`;
+            confidenceReason.textContent = `Low confidence · ${this.expenses.length} ${this.expenses.length === 1 ? 'entry' : 'entries'}`;
         } else if (confidencePercent < 60) {
             confidenceReason.textContent = 'Add more expenses for better predictions';
         } else {
-            confidenceReason.textContent = 'Based on solid spending history';
+            confidenceReason.textContent = 'Based on your logged spending';
         }
     }
 
@@ -2014,8 +1975,7 @@ class UnmessifyApp {
         if (advice.length === 0) {
             container.innerHTML = `
                 <div class="advice-empty glass-card" id="adviceEmpty">
-                    <span class="advice-empty-icon">💡</span>
-                    <p>Add some expenses to get personalized recommendations.</p>
+                    <p>Log expenses to get recommendations based on your spending.</p>
                 </div>
             `;
             return;
@@ -2034,72 +1994,78 @@ class UnmessifyApp {
         `).join('');
     }
 
-    renderHistory() {
-        const list = document.getElementById('expensesList');
-        const countEl = document.getElementById('expenseCount');
+    renderHistory(ledgerOnly = false) {
+        const count = this.expenses.length;
+        const sorted = [...this.expenses].sort((a, b) => b.date.localeCompare(a.date));
+        const template = document.getElementById('expenseRowTemplate');
+        const categories = {
+            veg: 'Veg', paneer: 'Paneer', chicken: 'Chicken',
+            dessert: 'Dessert', beverage: 'Beverage', other: 'Other'
+        };
+        const meals = {
+            breakfast: 'Breakfast', lunch: 'Lunch', snacks: 'Snacks', dinner: 'Dinner', other: 'Other'
+        };
 
-        countEl.textContent = `${this.expenses.length} entries`;
+        const renderRows = (listId, expenses, allowDelete) => {
+            const list = document.getElementById(listId);
+            const rows = document.createDocumentFragment();
 
-        if (this.expenses.length === 0) {
-            list.innerHTML = `
-                <div class="expenses-empty" id="expensesEmpty">
-                    <span class="empty-icon">📝</span>
-                    <p>No expenses recorded yet. Add your first expense to start tracking!</p>
-                </div>
-            `;
-            return;
+            expenses.forEach(expense => {
+                const row = template.content.cloneNode(true);
+                const category = categories[expense.itemType] || expense.itemType;
+                const meal = meals[expense.mealType] || expense.mealType;
+                const date = row.querySelector('time');
+                const button = row.querySelector('button');
+
+                row.querySelector('.expense-name').textContent = expense.notes || category;
+                row.querySelector('.expense-meta').textContent = [
+                    meal, expense.notes ? category : null, `×${expense.quantity}`
+                ].filter(Boolean).join(' · ');
+                row.querySelector('.expense-cost').textContent = formatCurrency(expense.cost);
+                date.dateTime = expense.date;
+                date.textContent = formatDateDisplay(expense.date);
+                if (allowDelete) {
+                    button.dataset.expenseId = expense.id;
+                    button.setAttribute('aria-label', `Delete ${expense.notes || category} expense`);
+                } else {
+                    button.remove();
+                }
+                rows.append(row);
+            });
+
+            list.replaceChildren(rows);
+        };
+
+        if (!ledgerOnly) {
+            renderRows('recentExpensesList', sorted.slice(0, 5), false);
+            document.getElementById('recentExpensesEmpty').classList.toggle('hidden', count > 0);
         }
 
-        // Show last 10 expenses
-        const recentExpenses = this.expenses.slice(0, 10);
-
-        list.innerHTML = recentExpenses.map(exp => {
-            const date = new Date(exp.date);
-            const day = date.getDate();
-            const month = date.toLocaleDateString('en-IN', { month: 'short' });
-
-            const categoryLabels = {
-                veg: '🥗 Veg',
-                paneer: '🧀 Paneer',
-                chicken: '🍗 Chicken',
-                dessert: '🍰 Dessert',
-                beverage: '☕ Beverage',
-                other: '🍽️ Other'
-            };
-
-            const mealLabels = {
-                breakfast: 'Breakfast',
-                lunch: 'Lunch',
-                snacks: 'Snacks',
-                dinner: 'Dinner',
-                other: 'Other'
-            };
-
-            return `
-                <div class="expense-card">
-                    <div class="expense-date">
-                        <span class="expense-date-day">${day}</span>
-                        <span class="expense-date-month">${month}</span>
-                    </div>
-                    <div class="expense-divider"></div>
-                    <div class="expense-details">
-                        <div class="expense-item-name">${categoryLabels[exp.itemType] || exp.itemType}${exp.notes ? ` - ${exp.notes}` : ''}</div>
-                        <div class="expense-meta">
-                            <span>${mealLabels[exp.mealType] || exp.mealType}</span>
-                            <span>×${exp.quantity}</span>
-                        </div>
-                    </div>
-                    <div class="expense-cost">${formatCurrency(exp.cost)}</div>
-                    <div class="expense-actions">
-                        <button class="expense-action-btn delete" onclick="app.deleteExpense('${exp.id}')" title="Delete">🗑️</button>
-                    </div>
-                </div>
-            `;
-        }).join('');
+        const query = document.getElementById('expenseSearch').value.trim().toLowerCase();
+        const meal = document.querySelector('#mealFilters [aria-pressed="true"]').dataset.mealFilter;
+        const filtered = sorted.filter(expense =>
+            (!meal || expense.mealType === meal) &&
+            (!query || [expense.notes, categories[expense.itemType] || expense.itemType, meals[expense.mealType]]
+                .some(value => String(value ?? '').toLowerCase().includes(query)))
+        );
+        renderRows('expensesList', filtered, true);
+        const entryLabel = count === 1 ? 'entry' : 'entries';
+        document.getElementById('expenseCount').textContent = query || meal
+            ? `${filtered.length} of ${count} ${entryLabel}`
+            : `${count} ${entryLabel}`;
+        document.getElementById('ledgerToolbar').classList.toggle('hidden', count === 0);
+        document.getElementById('expensesEmpty').classList.toggle('hidden', count > 0);
+        document.getElementById('expensesNoResults').classList.toggle('hidden', count === 0 || filtered.length > 0);
     }
 
-    populatePreferencesForm() {
-        if (!this.profile) return;
+    populateSettingsForms() {
+        document.getElementById('monthlyCredits').value = this.profile.monthlyCredits;
+        document.getElementById('monthDays').value = this.profile.monthDays;
+        document.getElementById('startDate').value = this.profile.startDate;
+        document.getElementById('userType').value = this.profile.userType;
+        document.querySelectorAll('input[name="vegetarian"]').forEach(input => {
+            input.checked = (input.value === 'true') === Boolean(this.profile.preferences.vegetarian);
+        });
 
         const prefs = this.profile.preferences;
 

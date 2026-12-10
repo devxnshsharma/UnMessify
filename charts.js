@@ -1,6 +1,5 @@
 /* ========================================
    UNMESSIFY - Charts & Visualization
-   Bauhaus Design System Edition
    ======================================== */
 
 // Chart instances (for updating without recreating)
@@ -8,38 +7,51 @@ let dailySpendChart = null;
 let categoryChart = null;
 let depletionChart = null;
 
-// Chart.js default configuration - Bauhaus Style
-Chart.defaults.color = '#121212';
-Chart.defaults.borderColor = '#121212';
-Chart.defaults.font.family = "'Outfit', sans-serif";
-Chart.defaults.font.weight = 500;
-
-// Bauhaus Color Palette
+const chartTheme = getComputedStyle(document.documentElement);
 const chartColors = {
-    primary: '#1040C0',      // Bauhaus Blue
-    primaryLight: '#3060E0',
-    safe: '#10b981',         // Keep semantic green
-    safeLight: '#34d399',
-    risk: '#F0C020',         // Bauhaus Yellow
-    riskLight: '#F5D050',
-    danger: '#D02020',       // Bauhaus Red
-    dangerLight: '#E04040',
-    // Category colors using Bauhaus palette
+    primary: chartTheme.getPropertyValue('--accent').trim(),
+    safe: chartTheme.getPropertyValue('--safe').trim(),
+    risk: chartTheme.getPropertyValue('--warning').trim(),
+    danger: chartTheme.getPropertyValue('--danger').trim(),
+    text: chartTheme.getPropertyValue('--ink').trim(),
+    muted: chartTheme.getPropertyValue('--muted').trim(),
+    surface: chartTheme.getPropertyValue('--surface').trim(),
+    inset: chartTheme.getPropertyValue('--surface-inset').trim(),
+    grid: chartTheme.getPropertyValue('--line').trim(),
     categories: {
-        veg: '#10b981',      // Green for veg
-        paneer: '#F0C020',   // Bauhaus Yellow
-        chicken: '#D02020',  // Bauhaus Red
-        dessert: '#1040C0',  // Bauhaus Blue
-        beverage: '#8B4513', // Brown for beverages
-        other: '#121212'     // Black
+        veg: '#72c5aa',
+        paneer: '#f1be79',
+        chicken: '#e28683',
+        dessert: '#b5a4dc',
+        beverage: '#86abc7',
+        other: '#93a59f'
     }
 };
+
+if (typeof Chart !== 'undefined') {
+    Chart.defaults.color = chartColors.muted;
+    Chart.defaults.borderColor = chartColors.grid;
+    Chart.defaults.font.family = chartTheme.getPropertyValue('--sans').trim();
+    Chart.defaults.font.weight = 500;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        Chart.defaults.animation = false;
+    }
+}
 
 /**
  * Initialize or update all charts
  */
 function updateCharts(profile, expenses, derived) {
     if (!profile || !derived) return;
+    if (typeof Chart === 'undefined') {
+        document.querySelectorAll('#insights .chart-card').forEach(card => {
+            card.querySelector('.chart-container').hidden = true;
+            const emptyState = card.querySelector('.chart-empty');
+            emptyState.textContent = 'Charts are unavailable. Reconnect to the internet and reload.';
+            emptyState.classList.remove('hidden');
+        });
+        return;
+    }
 
     updateDailySpendChart(profile, expenses, derived);
     updateCategoryChart(expenses);
@@ -67,7 +79,6 @@ function updateDailySpendChart(profile, expenses, derived) {
     for (let i = 0; i < profile.monthDays; i++) {
         const currentDate = new Date(startDate);
         currentDate.setDate(startDate.getDate() + i);
-        const dateStr = formatDateForChart(currentDate);
 
         labels.push(i + 1); // Day number
 
@@ -92,7 +103,8 @@ function updateDailySpendChart(profile, expenses, derived) {
     const hasData = daysData.some(d => d !== null && d > 0);
 
     if (!hasData) {
-        if (emptyState) emptyState.classList.remove('hidden');
+        ctx.parentElement.hidden = true;
+        emptyState.classList.remove('hidden');
         if (dailySpendChart) {
             dailySpendChart.destroy();
             dailySpendChart = null;
@@ -100,7 +112,8 @@ function updateDailySpendChart(profile, expenses, derived) {
         return;
     }
 
-    if (emptyState) emptyState.classList.add('hidden');
+    ctx.parentElement.hidden = false;
+    emptyState.classList.add('hidden');
 
     const data = {
         labels: labels,
@@ -109,7 +122,7 @@ function updateDailySpendChart(profile, expenses, derived) {
                 label: 'Daily Spend',
                 data: daysData,
                 borderColor: chartColors.primary,
-                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                backgroundColor: chartColors.primary + '1a',
                 fill: true,
                 tension: 0.3,
                 pointRadius: 4,
@@ -125,7 +138,7 @@ function updateDailySpendChart(profile, expenses, derived) {
                 spanGaps: false
             },
             {
-                label: 'Safe Limit',
+                label: 'Daily limit',
                 data: safeLimitLine,
                 borderColor: chartColors.safe,
                 borderWidth: 2,
@@ -149,16 +162,15 @@ function updateDailySpendChart(profile, expenses, derived) {
                 position: 'bottom',
                 labels: {
                     boxWidth: 12,
-                    padding: 15,
-                    usePointStyle: true
+                    padding: 15
                 }
             },
             tooltip: {
-                backgroundColor: '#FFFFFF',
-                titleColor: '#121212',
-                bodyColor: '#121212',
-                borderColor: '#121212',
-                borderWidth: 2,
+                backgroundColor: chartColors.inset,
+                titleColor: chartColors.text,
+                bodyColor: chartColors.text,
+                borderColor: chartColors.grid,
+                borderWidth: 1,
                 padding: 12,
                 displayColors: true,
                 callbacks: {
@@ -167,8 +179,8 @@ function updateDailySpendChart(profile, expenses, derived) {
                         const value = context.raw;
                         if (value === null) return '';
                         if (context.datasetIndex === 0) {
-                            const status = value > derived.dailySafeLimit ? '⚠️ Over limit' :
-                                value > derived.dailySafeLimit * 0.8 ? '⚡ Near limit' : '✅ Under limit';
+                            const status = value > derived.dailySafeLimit ? 'Over limit' :
+                                value > derived.dailySafeLimit * 0.8 ? 'Near limit' : 'Under limit';
                             return [`₹${Math.round(value)}`, status];
                         }
                         return `Safe: ₹${Math.round(value)}`;
@@ -180,8 +192,8 @@ function updateDailySpendChart(profile, expenses, derived) {
             x: {
                 title: {
                     display: true,
-                    text: 'Day of Month',
-                    color: '#64748b'
+                    text: 'Day of cycle',
+                    color: chartColors.muted
                 },
                 grid: {
                     display: false
@@ -192,10 +204,10 @@ function updateDailySpendChart(profile, expenses, derived) {
                 title: {
                     display: true,
                     text: 'Amount (₹)',
-                    color: '#64748b'
+                    color: chartColors.muted
                 },
                 grid: {
-                    color: 'rgba(255, 255, 255, 0.05)'
+                    color: chartColors.grid
                 },
                 ticks: {
                     callback: (value) => `₹${value}`
@@ -238,7 +250,8 @@ function updateCategoryChart(expenses) {
 
     // Check if we have data
     if (Object.keys(categoryTotals).length === 0) {
-        if (emptyState) emptyState.classList.remove('hidden');
+        ctx.parentElement.hidden = true;
+        emptyState.classList.remove('hidden');
         if (categoryChart) {
             categoryChart.destroy();
             categoryChart = null;
@@ -246,15 +259,16 @@ function updateCategoryChart(expenses) {
         return;
     }
 
-    if (emptyState) emptyState.classList.add('hidden');
+    ctx.parentElement.hidden = false;
+    emptyState.classList.add('hidden');
 
     const categoryLabels = {
-        veg: '🥗 Veg',
-        paneer: '🧀 Paneer',
-        chicken: '🍗 Chicken',
-        dessert: '🍰 Dessert',
-        beverage: '☕ Beverage',
-        other: '🍽️ Other'
+        veg: 'Veg',
+        paneer: 'Paneer',
+        chicken: 'Chicken',
+        dessert: 'Dessert',
+        beverage: 'Beverage',
+        other: 'Other'
     };
 
     const sortedCategories = Object.entries(categoryTotals)
@@ -266,7 +280,7 @@ function updateCategoryChart(expenses) {
         datasets: [{
             data: sortedCategories.map(cat => categoryTotals[cat]),
             backgroundColor: sortedCategories.map(cat => chartColors.categories[cat] || chartColors.categories.other),
-            borderColor: 'rgba(15, 15, 26, 0.5)',
+            borderColor: chartColors.surface,
             borderWidth: 2,
             hoverOffset: 8
         }]
@@ -279,7 +293,7 @@ function updateCategoryChart(expenses) {
         plugins: {
             legend: {
                 display: true,
-                position: 'right',
+                position: 'bottom',
                 labels: {
                     boxWidth: 12,
                     padding: 10,
@@ -294,6 +308,7 @@ function updateCategoryChart(expenses) {
                                 text: `${label} (${percent}%)`,
                                 fillStyle: data.datasets[0].backgroundColor[i],
                                 strokeStyle: 'transparent',
+                                fontColor: chartColors.muted,
                                 hidden: false,
                                 index: i
                             };
@@ -302,11 +317,11 @@ function updateCategoryChart(expenses) {
                 }
             },
             tooltip: {
-                backgroundColor: '#FFFFFF',
-                titleColor: '#121212',
-                bodyColor: '#121212',
-                borderColor: '#121212',
-                borderWidth: 2,
+                backgroundColor: chartColors.inset,
+                titleColor: chartColors.text,
+                bodyColor: chartColors.text,
+                borderColor: chartColors.grid,
+                borderWidth: 1,
                 padding: 12,
                 callbacks: {
                     label: (context) => {
@@ -342,6 +357,14 @@ function updateCategoryChart(expenses) {
  */
 function updateDepletionChart(profile, expenses, derived) {
     const ctx = document.getElementById('depletionChart');
+    const emptyState = document.getElementById('depletionChartEmpty');
+    ctx.parentElement.hidden = expenses.length === 0;
+    emptyState.classList.toggle('hidden', expenses.length > 0);
+    if (expenses.length === 0) {
+        depletionChart?.destroy();
+        depletionChart = null;
+        return;
+    }
 
     if (!ctx) return;
 
@@ -398,11 +421,11 @@ function updateDepletionChart(profile, expenses, derived) {
                     const chart = context.chart;
                     const { ctx: chartCtx, chartArea } = chart;
 
-                    if (!chartArea) return 'rgba(99, 102, 241, 0.1)';
+                    if (!chartArea) return chartColors.primary + '1a';
 
                     const gradient = chartCtx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
-                    gradient.addColorStop(0, 'rgba(99, 102, 241, 0.0)');
-                    gradient.addColorStop(1, 'rgba(99, 102, 241, 0.2)');
+                    gradient.addColorStop(0, chartColors.primary + '00');
+                    gradient.addColorStop(1, chartColors.primary + '33');
                     return gradient;
                 },
                 fill: true,
@@ -438,16 +461,15 @@ function updateDepletionChart(profile, expenses, derived) {
                 position: 'bottom',
                 labels: {
                     boxWidth: 12,
-                    padding: 15,
-                    usePointStyle: true
+                    padding: 15
                 }
             },
             tooltip: {
-                backgroundColor: '#FFFFFF',
-                titleColor: '#121212',
-                bodyColor: '#121212',
-                borderColor: '#121212',
-                borderWidth: 2,
+                backgroundColor: chartColors.inset,
+                titleColor: chartColors.text,
+                bodyColor: chartColors.text,
+                borderColor: chartColors.grid,
+                borderWidth: 1,
                 padding: 12,
                 callbacks: {
                     title: (items) => `Day ${items[0].label}`,
@@ -458,8 +480,8 @@ function updateDepletionChart(profile, expenses, derived) {
                         if (context.datasetIndex === 0) {
                             const ideal = idealRemaining[context.dataIndex];
                             const diff = value - ideal;
-                            const status = diff >= 0 ? '✅ Ahead of pace' :
-                                diff > -200 ? '⚡ Slightly behind' : '⚠️ Behind pace';
+                            const status = diff >= 0 ? 'Ahead of pace' :
+                                diff > -200 ? 'Slightly behind' : 'Behind pace';
                             return [`Remaining: ₹${Math.round(value)}`, status];
                         }
                         return `Ideal: ₹${Math.round(value)}`;
@@ -480,7 +502,7 @@ function updateDepletionChart(profile, expenses, derived) {
                             content: 'Predicted Exhaustion',
                             position: 'start',
                             backgroundColor: chartColors.danger,
-                            color: '#fff',
+                            color: chartColors.inset,
                             font: { size: 10 }
                         }
                     }
@@ -491,8 +513,8 @@ function updateDepletionChart(profile, expenses, derived) {
             x: {
                 title: {
                     display: true,
-                    text: 'Day of Month',
-                    color: '#64748b'
+                    text: 'Day of cycle',
+                    color: chartColors.muted
                 },
                 grid: {
                     display: false
@@ -504,10 +526,10 @@ function updateDepletionChart(profile, expenses, derived) {
                 title: {
                     display: true,
                     text: 'Credits (₹)',
-                    color: '#64748b'
+                    color: chartColors.muted
                 },
                 grid: {
-                    color: 'rgba(255, 255, 255, 0.05)'
+                    color: chartColors.grid
                 },
                 ticks: {
                     callback: (value) => `₹${value.toLocaleString()}`
@@ -532,10 +554,6 @@ function updateDepletionChart(profile, expenses, derived) {
 // ==========================================
 // UTILITY FUNCTIONS
 // ==========================================
-
-function formatDateForChart(date) {
-    return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
-}
 
 function formatDateISO(date) {
     const d = new Date(date);
