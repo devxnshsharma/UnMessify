@@ -7,7 +7,7 @@
 UNMESSIFY is a web-based decision support application that helps students optimize their paid mess credit usage through data-driven insights, predictive analytics, and actionable recommendations.
 
 ![Status](https://img.shields.io/badge/Status-Active-success)
-![Version](https://img.shields.io/badge/Version-1.0.0-blue)
+![Version](https://img.shields.io/badge/Version-1.5.0-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 ## Problem Statement
