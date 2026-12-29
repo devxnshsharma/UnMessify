@@ -2170,7 +2170,8 @@ class UnmessifyApp {
 
     renderHistory(ledgerOnly = false) {
         const count = this.expenses.length;
-        const sorted = [...this.expenses].sort((a, b) => b.date.localeCompare(a.date));
+        // Entries are appended when logged. Reverse first so same-day ties show the newest entry first.
+        const sorted = [...this.expenses].reverse().sort((a, b) => b.date.localeCompare(a.date));
         const template = document.getElementById('expenseRowTemplate');
         const categories = {
             veg: 'Veg', paneer: 'Paneer', chicken: 'Chicken',
