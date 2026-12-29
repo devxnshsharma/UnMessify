@@ -32,11 +32,6 @@ Students on paid mess plans receive ~₹6,000–₹6,500 credits monthly. Withou
 | **LocalStorage Persistence** | Data persists across sessions |
 | **Export/Import** | Backup and restore your data as JSON |
 
-## Visualiser page
-
-<img width="390" height="844" alt="image" src="https://github.com/user-attachments/assets/82923266-ceb8-4377-a720-b27707c0b889" />
-<img width="1440" height="970" alt="image" src="https://github.com/user-attachments/assets/25695b02-912d-41ea-a955-fe37ae2aa7d6" />
-
 ## Architecture
 
 ```
