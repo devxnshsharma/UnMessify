@@ -5,6 +5,7 @@
 // ==========================================
 // CONSTANTS & CONFIGURATION
 // ==========================================
+const DAY_MS = 86400000;
 const STORAGE_KEY = 'unmessify_state_v1';
 const ITEM_PRICES = {
     veg: { min: 30, max: 80 },
@@ -54,7 +55,7 @@ function createDefaultProfile() {
  */
 function createExpenseEntry(data) {
     return {
-        id: generateUUID(),
+        id: data.id ?? generateUUID(),
         date: data.date,
         mealType: data.mealType || 'lunch',
         itemType: data.itemType || 'veg',
@@ -70,16 +71,14 @@ function createExpenseEntry(data) {
  * @param {Array} expenses - Array of expense entries
  * @returns {Object} Derived data
  */
-function computeDerivedData(profile, expenses) {
-    const today = new Date();
+function computeDerivedData(profile, expenses, today = new Date()) {
     const todayStr = formatDate(today);
-    const startDate = new Date(profile.startDate);
-    const endDate = new Date(startDate);
-    endDate.setDate(endDate.getDate() + profile.monthDays - 1);
-
-    // Calculate days elapsed and remaining
-    const daysElapsed = Math.max(0, Math.floor((today - startDate) / (1000 * 60 * 60 * 24)) + 1);
-    const remainingDays = Math.max(0, profile.monthDays - daysElapsed);
+    const endDate = addDays(profile.startDate, profile.monthDays - 1);
+    const daysElapsed = Math.min(profile.monthDays, Math.max(0, dayDifference(todayStr, profile.startDate) + 1));
+    const remainingDays = profile.monthDays - daysElapsed;
+    const inCycle = todayStr >= profile.startDate && todayStr <= endDate;
+    const cycleExpenses = expenses.filter(exp => exp.date >= profile.startDate && exp.date <= endDate);
+    expenses = cycleExpenses;
 
     // Calculate totals
     const totalSpent = expenses.reduce((sum, exp) => sum + exp.cost, 0);
@@ -91,19 +90,19 @@ function computeDerivedData(profile, expenses) {
 
     // Calculate burn rates
     const burnRateOverall = daysElapsed > 0 ? totalSpent / daysElapsed : 0;
-    const burnRate7d = calculateBurnRateWindow(expenses, 7, startDate);
-    const burnRate3d = calculateBurnRateWindow(expenses, 3, startDate);
+    const burnRate7d = calculateBurnRateWindow(expenses, 7, profile.startDate, todayStr);
+    const burnRate3d = calculateBurnRateWindow(expenses, 3, profile.startDate, todayStr);
 
     // Calculate target burn rate (ideal daily spend)
     const targetBurnRate = profile.monthlyCredits / profile.monthDays;
 
     // Calculate daily safe limit with adaptive logic
-    const dailySafeLimit = calculateDailySafeLimit(profile, expenses, {
-        remainingCredits,
-        remainingDays,
-        averageDailySpend: burnRateOverall,
+    const dailySafeLimit = calculateDailySafeLimit(profile, {
+        remainingCredits: Math.max(0, profile.monthlyCredits - totalSpent + todaySpend),
+        remainingDays: inCycle ? remainingDays + 1 : 0,
+        averageDailySpend: daysElapsed > 1 ? (totalSpent - todaySpend) / (daysElapsed - 1) : 0,
         targetBurnRate
-    });
+    }, today);
 
     // Predict exhaustion date
     const { predictedExhaustionDate, daysUntilExhaustion } = predictExhaustionDate(
@@ -155,7 +154,8 @@ function computeDerivedData(profile, expenses) {
         creditsUsedRatio,
         timeElapsedRatio,
         confidenceLevel,
-        endDate: formatDate(endDate)
+        endDate,
+        cycleExpenses
     };
 }
 
@@ -166,29 +166,19 @@ function computeDerivedData(profile, expenses) {
 /**
  * Calculate burn rate for a specific window of days
  */
-function calculateBurnRateWindow(expenses, windowDays, startDate) {
-    const today = new Date();
-    const windowStart = new Date(today);
-    windowStart.setDate(windowStart.getDate() - windowDays + 1);
-
-    // Ensure we don't go before the start date
+function calculateBurnRateWindow(expenses, windowDays, startDate, today) {
+    const windowStart = addDays(today, 1 - windowDays);
     const effectiveStart = windowStart > startDate ? windowStart : startDate;
-
-    const windowExpenses = expenses.filter(exp => {
-        const expDate = new Date(exp.date);
-        return expDate >= effectiveStart && expDate <= today;
-    });
-
-    const windowTotal = windowExpenses.reduce((sum, exp) => sum + exp.cost, 0);
-    const actualWindowDays = Math.max(1, Math.floor((today - effectiveStart) / (1000 * 60 * 60 * 24)) + 1);
-
-    return windowTotal / actualWindowDays;
+    const windowTotal = expenses
+        .filter(expense => expense.date >= effectiveStart && expense.date <= today)
+        .reduce((sum, expense) => sum + expense.cost, 0);
+    return windowTotal / Math.max(1, dayDifference(today, effectiveStart) + 1);
 }
 
 /**
  * Calculate adaptive daily safe limit
  */
-function calculateDailySafeLimit(profile, expenses, derivedBase) {
+function calculateDailySafeLimit(profile, derivedBase, today = new Date()) {
     const { remainingCredits, remainingDays, averageDailySpend, targetBurnRate } = derivedBase;
 
     if (remainingDays <= 0) return 0;
@@ -213,7 +203,6 @@ function calculateDailySafeLimit(profile, expenses, derivedBase) {
     base = base * factor;
 
     // Apply weekend boost if enabled and it's a weekend
-    const today = new Date();
     const isWeekend = today.getDay() === 0 || today.getDay() === 6;
     if (profile.preferences.weekendBoost && isWeekend) {
         base = base * 1.15; // 15% boost on weekends
@@ -225,11 +214,10 @@ function calculateDailySafeLimit(profile, expenses, derivedBase) {
     }
 
     // Apply user-defined cap if set
-    if (profile.preferences.maxSpendPerDay && profile.preferences.maxSpendPerDay > 0) {
-        base = Math.min(base, profile.preferences.maxSpendPerDay);
-    }
-
-    return Math.max(0, Math.round(base));
+    const rounded = Math.max(0, Math.round(base));
+    return profile.preferences.maxSpendPerDay > 0
+        ? Math.min(rounded, profile.preferences.maxSpendPerDay)
+        : rounded;
 }
 
 /**
@@ -446,7 +434,7 @@ function computeYesterdayDelta(profile, expenses, derived) {
     const yesterdayExpenses = expenses.filter(exp => exp.date <= yesterdayStr);
     if (yesterdayExpenses.length < 3) return deltas;
 
-    const yesterdayDerived = computeDerivedData(profile, yesterdayExpenses);
+    const yesterdayDerived = computeDerivedData(profile, yesterdayExpenses, yesterday);
 
     // Compare burn rates
     const burnDelta = Math.round(derived.burnRateOverall - yesterdayDerived.burnRateOverall);
@@ -670,7 +658,7 @@ function simulateSpend(profile, expenses, derived, amount) {
 
     if (newRemainingDays <= 0) {
         return {
-            exhaustionDate: formatDateDisplay(tomorrow.toISOString().split('T')[0]),
+            exhaustionDate: formatDateDisplay(formatDate(tomorrow)),
             risk: 'danger'
         };
     }
@@ -690,7 +678,7 @@ function simulateSpend(profile, expenses, derived, amount) {
     }
 
     return {
-        exhaustionDate: formatDateDisplay(exhaustionDate.toISOString().split('T')[0]),
+        exhaustionDate: formatDateDisplay(formatDate(exhaustionDate)),
         risk
     };
 }
@@ -768,10 +756,10 @@ const adviceRules = [
         when: (profile, derived, expenses) =>
             derived.todaySpend > derived.dailySafeLimit && derived.dailySafeLimit > 0,
         message: (profile, derived) =>
-            `Today's spending (₹${derived.todaySpend}) exceeded your safe limit (₹${derived.dailySafeLimit}). Consider a lighter dinner or skip snacks to balance.`,
+            `You’ve spent ${formatCurrency(derived.todaySpend)} today, above your ${formatCurrency(derived.dailySafeLimit)} limit. A lower-cost meal can help you stay closer to your plan.`,
         severity: 'high',
         category: 'daily',
-        title: 'Daily Limit Exceeded'
+        title: 'Over today’s limit'
     },
     {
         id: 'weekend_boost_suggestion',
@@ -872,9 +860,50 @@ function saveState(state) {
  * Migrate state from older versions
  */
 function migrateState(state) {
-    // Add migration logic here when schema changes
-    // For now, just return as-is
-    return state;
+    const profile = state?.profile;
+    const expenses = state?.expenses;
+    if (!profile || !Array.isArray(expenses) ||
+        !Number.isFinite(profile.monthlyCredits) || profile.monthlyCredits <= 0 ||
+        !Number.isInteger(profile.monthDays) || profile.monthDays < 1 || profile.monthDays > 31 ||
+        !isCalendarDate(profile.startDate)) return null;
+
+    const ids = new Set();
+    for (const expense of expenses) {
+        if (!expense || typeof expense.id !== 'string' || !expense.id || ids.has(expense.id) ||
+            !isCalendarDate(expense.date) || !Number.isFinite(expense.cost) || expense.cost <= 0 ||
+            !Number.isInteger(expense.quantity) || expense.quantity < 1) return null;
+        ids.add(expense.id);
+    }
+
+    const defaults = createDefaultProfile();
+    const preferences = profile.preferences;
+    const warning = preferences?.notificationThresholds?.warning;
+    const danger = preferences?.notificationThresholds?.danger;
+    return {
+        profile: {
+            ...defaults,
+            ...profile,
+            userName: typeof profile.userName === 'string' ? profile.userName : '',
+            preferences: {
+                riskTolerance: ['low', 'medium', 'high'].includes(preferences?.riskTolerance) ? preferences.riskTolerance : 'medium',
+                weekendBoost: preferences?.weekendBoost === true,
+                examMode: preferences?.examMode === true,
+                vegetarian: preferences?.vegetarian === true,
+                maxSpendPerDay: Number.isFinite(preferences?.maxSpendPerDay) && preferences.maxSpendPerDay > 0
+                    ? preferences.maxSpendPerDay : null,
+                notificationThresholds: {
+                    warning: Number.isFinite(warning) && warning > 0 && warning < 1 ? warning : defaults.preferences.notificationThresholds.warning,
+                    danger: Number.isFinite(danger) && danger > 0 && danger <= 1 ? danger : defaults.preferences.notificationThresholds.danger
+                }
+            }
+        },
+        expenses: expenses.map(expense => ({
+            ...expense,
+            mealType: ['breakfast', 'lunch', 'snacks', 'dinner', 'other'].includes(expense.mealType) ? expense.mealType : 'other',
+            itemType: Object.hasOwn(ITEM_PRICES, expense.itemType) ? expense.itemType : 'other',
+            notes: typeof expense.notes === 'string' ? expense.notes : null
+        }))
+    };
 }
 
 /**
@@ -901,18 +930,15 @@ function importState(file, callback) {
     const reader = new FileReader();
     reader.onload = (e) => {
         try {
-            const state = JSON.parse(e.target.result);
-            if (state.profile && state.expenses) {
-                callback(state);
-                showToast('Data imported successfully!', 'success');
-            } else {
-                showToast('Invalid backup file format.', 'error');
-            }
+            const state = migrateState(JSON.parse(e.target.result));
+            if (state) callback(state);
+            else showToast('Invalid backup file. Choose an Unmessify export.', 'error');
         } catch (error) {
             console.error('Import error:', error);
-            showToast('Could not read backup file.', 'error');
+            showToast('Invalid backup file. Choose an Unmessify export.', 'error');
         }
     };
+    reader.onerror = () => showToast('Could not read the backup file.', 'error');
     reader.readAsText(file);
 }
 
@@ -936,14 +962,42 @@ function formatDate(date) {
     return `${year}-${month}-${day}`;
 }
 
+function addDays(date, days) {
+    return new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+function isCalendarDate(value) {
+    return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+        Number.isFinite(Date.parse(value)) && addDays(value, 0) === value;
+}
+
+function dayDifference(later, earlier) {
+    return (Date.parse(later) - Date.parse(earlier)) / DAY_MS;
+}
+
 function formatDateDisplay(dateStr) {
     const date = new Date(`${dateStr}T12:00:00`);
     const options = { month: 'short', day: 'numeric' };
     return date.toLocaleDateString('en-IN', options);
 }
 
+function formatCycleRange(startDate, endDate) {
+    const dates = new Intl.DateTimeFormat('en-IN', {
+        day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
+    });
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    return dates.formatRange
+        ? dates.formatRange(start, end)
+        : `${dates.format(start)} – ${dates.format(end)}`;
+}
+
 function formatCurrency(amount) {
-    return `₹${Math.round(amount).toLocaleString('en-IN')}`;
+    const rounded = Math.round(amount * 100) / 100;
+    return `₹${rounded.toLocaleString('en-IN', {
+        minimumFractionDigits: Number.isInteger(rounded) ? 0 : 2,
+        maximumFractionDigits: 2
+    })}`;
 }
 
 // ==========================================
@@ -972,13 +1026,14 @@ function showToast(message, type = 'success') {
     }, 4000);
 }
 
-function showConfirmModal(title, message, onConfirm) {
+function showConfirmModal(title, message, confirmLabel, onConfirm) {
     const modal = document.getElementById('confirmModal');
     document.getElementById('confirmTitle').textContent = title;
     document.getElementById('confirmMessage').textContent = message;
 
     const confirmBtn = document.getElementById('confirmOk');
     const cancelBtn = document.getElementById('confirmCancel');
+    confirmBtn.textContent = confirmLabel;
     confirmBtn.onclick = () => {
         modal.close();
         onConfirm();
@@ -1000,6 +1055,7 @@ class UnmessifyApp {
         this.profile = null;
         this.expenses = [];
         this.derived = null;
+        this.setupDestination = '#overview';
 
         this.init();
     }
@@ -1017,32 +1073,89 @@ class UnmessifyApp {
 
         // Initial render
         this.render();
+        if (!this.profile && this.isWorkspaceRoute()) this.openSetup(undefined, location.hash);
     }
 
     setupEventListeners() {
+        const setupDialog = document.getElementById('authScreen');
         document.getElementById('quickSetupForm').addEventListener('submit', (event) => {
             event.preventDefault();
             this.handleQuickSetup(event.target);
         });
+        document.getElementById('closeSetupButton').addEventListener('click', () => setupDialog.close());
+        document.querySelectorAll('[data-open-workspace]').forEach(link => {
+            link.addEventListener('click', event => {
+                if (this.profile || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                this.openSetup(undefined, link.hash);
+            });
+        });
+        document.getElementById('usePlanButton').addEventListener('click', () => {
+            const credits = document.querySelector('[data-plan][aria-pressed="true"]').dataset.plan;
+            if (!this.profile) {
+                this.openSetup(credits);
+                return;
+            }
+
+            history.pushState(null, '', '#settings');
+            this.render(true);
+            const creditField = document.getElementById('monthlyCredits');
+            creditField.value = credits;
+            this.updateCyclePreview();
+            creditField.focus();
+        });
 
         window.addEventListener('hashchange', () => {
-            if (!this.profile) return;
-            this.showView(true);
-            this.renderCharts();
+            const wasInWorkspace = !document.getElementById('workspace').classList.contains('hidden');
+            if (this.profile && this.isWorkspaceRoute()) {
+                if (wasInWorkspace) {
+                    this.showView(true);
+                    this.renderCharts();
+                } else {
+                    this.render(true);
+                }
+                return;
+            }
+
+            if (wasInWorkspace) {
+                this.render();
+                if (location.hash === '#home') document.getElementById('landingTitle').focus({ preventScroll: true });
+                const section = document.getElementById(location.hash.slice(1));
+                if (section?.closest('#landingPage') && location.hash !== '#home') section.scrollIntoView();
+                else window.scrollTo(0, 0);
+            }
+            if (!this.profile && this.isWorkspaceRoute()) this.openSetup(undefined, location.hash);
         });
 
         const expenseDialog = document.getElementById('expenseDialog');
         document.querySelectorAll('[data-log-expense]').forEach(button => {
-            button.addEventListener('click', () => expenseDialog.showModal());
+            button.addEventListener('click', () => this.openExpenseForm());
+        });
+        document.getElementById('repeatExpenseButton').addEventListener('click', () => {
+            this.openExpenseForm(this.editingExpense, true);
         });
         document.getElementById('closeExpenseButton').addEventListener('click', () => expenseDialog.close());
         document.getElementById('expensesList').addEventListener('click', (event) => {
-            const button = event.target.closest('button[data-expense-id]');
-            if (button) this.deleteExpense(button.dataset.expenseId);
+            const button = event.target.closest('button[data-expense-action]');
+            if (!button) return;
+
+            const expense = this.expenses.find(exp => exp.id === button.closest('li').dataset.expenseId);
+            if (!expense) return;
+            if (button.dataset.expenseAction === 'edit') this.openExpenseForm(expense);
+            else this.deleteExpense(expense.id);
         });
 
         const expenseSearch = document.getElementById('expenseSearch');
         const mealFilters = document.getElementById('mealFilters');
+        const expenseDates = document.getElementById('expenseDates');
+        document.getElementById('findExpenseButton').addEventListener('click', () => {
+            if (location.hash !== '#expenses') {
+                history.pushState(null, '', '#expenses');
+                this.showView(true);
+            }
+            (this.expenses.length ? expenseSearch : document.querySelector('#expensesEmpty button')).focus();
+        });
+        document.getElementById('printViewButton').addEventListener('click', () => window.print());
         const selectMeal = (button) => {
             mealFilters.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
             button.setAttribute('aria-pressed', 'true');
@@ -1050,9 +1163,11 @@ class UnmessifyApp {
         };
         const clearFilters = () => {
             expenseSearch.value = '';
+            expenseDates.value = 'all';
             selectMeal(mealFilters.querySelector('[data-meal-filter=""]'));
         };
         expenseSearch.addEventListener('input', () => this.renderHistory(true));
+        expenseDates.addEventListener('change', () => this.renderHistory(true));
         mealFilters.addEventListener('click', (event) => {
             const button = event.target.closest('button[data-meal-filter]');
             if (button) selectMeal(button);
@@ -1067,6 +1182,7 @@ class UnmessifyApp {
             e.preventDefault();
             this.handleSetupSubmit(e.target);
         });
+        document.getElementById('setupForm').addEventListener('input', () => this.updateCyclePreview());
 
         // Expense form
         document.getElementById('expenseForm').addEventListener('submit', (e) => {
@@ -1120,10 +1236,17 @@ class UnmessifyApp {
         importInput.addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
                 importState(e.target.files[0], (state) => {
-                    this.profile = state.profile;
-                    this.expenses = state.expenses;
-                    this.save();
-                    this.render();
+                    showConfirmModal(
+                        'Restore backup?',
+                        'This replaces the credit plan and expenses saved on this device.',
+                        'Restore backup',
+                        () => {
+                            if (!this.save(state.profile, state.expenses)) return;
+                            clearFilters();
+                            this.render();
+                            showToast('Backup restored.');
+                        }
+                    );
                 });
                 importInput.value = '';
             }
@@ -1133,10 +1256,16 @@ class UnmessifyApp {
             showConfirmModal(
                 'Clear All Data',
                 'This will delete your profile and all expenses. This cannot be undone.',
+                'Clear data',
                 () => {
+                    try {
+                        localStorage.removeItem(STORAGE_KEY);
+                    } catch {
+                        showToast('Could not clear saved data.', 'error');
+                        return;
+                    }
                     this.profile = null;
                     this.expenses = [];
-                    localStorage.removeItem(STORAGE_KEY);
                     history.replaceState(null, '', location.pathname + location.search);
                     document.getElementById('quickSetupForm').reset();
                     document.getElementById('expenseForm').reset();
@@ -1146,12 +1275,22 @@ class UnmessifyApp {
                     document.getElementById('simulatorResult').classList.add('hidden');
                     this.clearFormErrors();
                     this.render();
-                    document.getElementById('onboardingTitle').focus();
+                    window.scrollTo(0, 0);
+                    this.openSetup();
                     showToast('All data cleared.', 'success');
                 }
             );
         });
 
+    }
+
+    openSetup(credits, destination = '#overview') {
+        this.setupDestination = destination;
+        if (credits !== undefined) document.getElementById('quickCredits').value = credits;
+        document.getElementById('setupSaveError').textContent = '';
+        const dialog = document.getElementById('authScreen');
+        if (!dialog.open) dialog.showModal();
+        document.getElementById('userName').focus();
     }
 
     handleQuickSetup(form) {
@@ -1160,7 +1299,7 @@ class UnmessifyApp {
         const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
         const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
 
-        this.profile = {
+        const profile = {
             userType: 'hostel_student',
             userName: formData.get('userName').trim(),
             monthlyCredits: parseFloat(document.getElementById('quickCredits').value) || 6000,
@@ -1179,10 +1318,13 @@ class UnmessifyApp {
             }
         };
 
-        this.save();
-        history.replaceState(null, '', '#overview');
-        this.render();
-        document.getElementById('overviewHeading').focus();
+        if (!this.save(profile)) {
+            document.getElementById('setupSaveError').textContent = 'Could not save your plan in this browser. Your entries are still here.';
+            return;
+        }
+        document.getElementById('authScreen').close();
+        if (location.hash !== this.setupDestination) history.pushState(null, '', this.setupDestination);
+        this.render(true);
         showToast('Your credit plan is ready.');
     }
 
@@ -1232,19 +1374,16 @@ class UnmessifyApp {
         this.clearFormErrors();
 
         // Update the plan while keeping the rest of the profile.
-        this.profile = {
+        const profile = {
             ...this.profile,
             userType: formData.get('userType'),
             monthlyCredits: parseFloat(formData.get('monthlyCredits')),
             monthDays: parseInt(formData.get('monthDays')),
             startDate: formData.get('startDate'),
-            preferences: this.profile?.preferences || createDefaultProfile().preferences
+            preferences: { ...this.profile.preferences, vegetarian: formData.get('vegetarian') === 'true' }
         };
 
-        // Update vegetarian preference
-        this.profile.preferences.vegetarian = formData.get('vegetarian') === 'true';
-
-        this.save();
+        if (!this.save(profile)) return;
         this.render();
         showToast('Credit plan saved.');
     }
@@ -1270,12 +1409,35 @@ class UnmessifyApp {
         return errors;
     }
 
+    openExpenseForm(expense = null, repeat = false) {
+        const form = document.getElementById('expenseForm');
+        const dialog = document.getElementById('expenseDialog');
+        if (!dialog.open) {
+            this.expenseOrigin = document.activeElement;
+            this.expenseOriginId = expense?.id;
+        }
+        this.editingExpense = repeat ? null : expense;
+        this.clearFormErrors();
+        form.reset();
+
+        form.elements.date.value = this.editingExpense?.date ?? formatDate(new Date());
+        if (expense) {
+            for (const name of ['mealType', 'itemType', 'quantity', 'cost', 'notes']) {
+                form.elements[name].value = expense[name] ?? '';
+            }
+        }
+
+        document.getElementById('expenseTitle').textContent = this.editingExpense ? 'Edit expense' : 'Log an expense';
+        document.getElementById('saveExpenseButton').textContent = this.editingExpense ? 'Save changes' : 'Save expense';
+        document.getElementById('repeatExpenseButton').classList.toggle('hidden', !this.editingExpense);
+        if (!dialog.open) dialog.showModal();
+        form.elements.cost.focus();
+    }
+
     handleExpenseSubmit(form) {
         if (!this.profile) return;
 
         const formData = new FormData(form);
-
-        // Validate
         const errors = this.validateExpenseForm(formData);
         if (Object.keys(errors).length > 0) {
             this.showFormErrors(errors);
@@ -1283,69 +1445,55 @@ class UnmessifyApp {
         }
 
         this.clearFormErrors();
-
-        // Create expense
+        const editing = this.editingExpense;
         const expense = createExpenseEntry({
-            date: formData.get('date'),
-            mealType: formData.get('mealType'),
-            itemType: formData.get('itemType'),
-            quantity: formData.get('quantity'),
-            cost: formData.get('cost'),
-            notes: formData.get('notes')
+            ...Object.fromEntries(formData),
+            id: editing?.id,
+            notes: formData.get('notes').trim()
         });
+        const expenses = editing
+            ? this.expenses.map(entry => entry.id === editing.id ? { ...entry, ...expense } : entry)
+            : [...this.expenses, expense];
 
-        this.expenses.push(expense);
-        this.expenses.sort((a, b) => new Date(b.date) - new Date(a.date));
+        if (!this.save(this.profile, expenses)) {
+            document.getElementById('expenseSaveError').textContent = 'Could not save this expense. Your changes are still here.';
+            return;
+        }
 
-        this.save();
         this.render();
-
-        // Reset form except date
-        form.reset();
-        document.getElementById('expenseDate').value = formatDate(new Date());
-        document.getElementById('mealType').value = 'lunch';
-
         document.getElementById('expenseDialog').close();
-        if (document.activeElement === document.body) document.getElementById('headerLogButton').focus();
-        showToast('Expense logged.');
+        const editButton = this.expenseOriginId && [...document.querySelectorAll('#expensesList .expense-edit')]
+            .find(button => button.closest('li').dataset.expenseId === this.expenseOriginId && button.getClientRects().length);
+        const origin = this.expenseOrigin?.getClientRects().length ? this.expenseOrigin : null;
+        (editButton || origin || document.getElementById('logExpenseButton')).focus();
+        showToast(editing ? 'Expense updated.' : 'Expense logged.');
     }
 
     validateExpenseForm(formData) {
         const errors = {};
-
         const date = formData.get('date');
+        const { startDate, monthDays } = this.profile;
+        const endDate = addDays(startDate, monthDays - 1);
+        const originalDate = this.editingExpense?.date;
+        const editingOlderExpense = originalDate && originalDate < startDate;
+
         if (!date) {
-            errors.expenseDate = 'Date is required';
-        } else {
-            const expDate = new Date(date);
-            const today = new Date();
-            today.setHours(23, 59, 59, 999);
-
-            if (expDate > today) {
-                errors.expenseDate = 'Date cannot be in the future';
-            }
-
-            if (this.profile) {
-                const startDate = new Date(this.profile.startDate);
-                const endDate = new Date(startDate);
-                endDate.setDate(endDate.getDate() + this.profile.monthDays - 1);
-
-                if (expDate < startDate || expDate > endDate) {
-                    errors.expenseDate = 'Date must be within your billing month';
-                }
-            }
+            errors.expenseDate = 'Choose a date.';
+        } else if (date > formatDate(new Date())) {
+            errors.expenseDate = 'Date cannot be in the future.';
+        } else if (date !== originalDate && ((!editingOlderExpense && date < startDate) || date > endDate)) {
+            errors.expenseDate = 'Choose a date within your credit cycle.';
         }
 
-        const cost = parseFloat(formData.get('cost'));
-        if (isNaN(cost) || cost <= 0) {
-            errors.cost = 'Cost must be greater than 0';
-        } else if (cost > 2000) {
-            errors.cost = 'Cost seems too high. Please verify.';
+        const cost = Number(formData.get('cost'));
+        const costInput = document.getElementById('cost');
+        if (costInput.validity.badInput || costInput.validity.stepMismatch || cost < 0.01 || cost > 2000) {
+            errors.cost = 'Enter an amount from ₹0.01 to ₹2,000 with up to two decimal places.';
         }
 
-        const quantity = parseInt(formData.get('quantity'));
-        if (isNaN(quantity) || quantity < 1) {
-            errors.quantity = 'Quantity must be at least 1';
+        const quantity = Number(formData.get('quantity'));
+        if (quantity !== this.editingExpense?.quantity && (!Number.isInteger(quantity) || quantity < 1 || quantity > 10)) {
+            errors.quantity = 'Enter a whole number from 1 to 10.';
         }
 
         return errors;
@@ -1355,20 +1503,33 @@ class UnmessifyApp {
         if (!this.profile) return;
 
         const formData = new FormData(form);
-
-        this.profile.preferences = {
+        const capInput = form.elements.maxSpendPerDay;
+        const warning = Number(formData.get('warningThreshold'));
+        const danger = Number(formData.get('dangerThreshold'));
+        const errors = {};
+        if (!capInput.validity.valid) errors.maxSpendPerDay = 'Enter a positive amount with up to two decimal places.';
+        if (!Number.isInteger(warning) || warning < 50 || warning > 80) errors.warningThreshold = 'Choose 50 to 80 percent.';
+        if (!Number.isInteger(danger) || danger < 80 || danger > 95 || danger <= warning) {
+            errors.dangerThreshold = 'Choose 80 to 95 percent and set it above the warning threshold.';
+        }
+        if (Object.keys(errors).length) {
+            this.showFormErrors(errors);
+            return;
+        }
+        this.clearFormErrors();
+        const preferences = {
             ...this.profile.preferences,
             riskTolerance: formData.get('riskTolerance'),
             weekendBoost: formData.get('weekendBoost') === 'on',
             examMode: formData.get('examMode') === 'on',
             maxSpendPerDay: formData.get('maxSpendPerDay') ? parseFloat(formData.get('maxSpendPerDay')) : null,
             notificationThresholds: {
-                warning: parseInt(formData.get('warningThreshold')) / 100,
-                danger: parseInt(formData.get('dangerThreshold')) / 100
+                warning: warning / 100,
+                danger: danger / 100
             }
         };
 
-        this.save();
+        if (!this.save({ ...this.profile, preferences })) return;
         this.render();
         showToast('Preferences saved.');
     }
@@ -1377,11 +1538,11 @@ class UnmessifyApp {
         showConfirmModal(
             'Delete Expense',
             'Are you sure you want to delete this expense?',
+            'Delete expense',
             () => {
-                this.expenses = this.expenses.filter(exp => exp.id !== id);
-                this.save();
+                if (!this.save(this.profile, this.expenses.filter(exp => exp.id !== id))) return;
                 this.render();
-                const nextButton = document.querySelector('#expensesList .expense-delete');
+                const nextButton = document.querySelector('#expensesList .expense-edit');
                 (nextButton || document.getElementById('expensesHeading')).focus();
                 showToast('Expense deleted.');
             }
@@ -1435,22 +1596,29 @@ class UnmessifyApp {
         document.getElementById('safeLimitPreview').textContent = formatCurrency(tempDerived.dailySafeLimit);
     }
 
-    save() {
-        saveState({
-            profile: this.profile,
-            expenses: this.expenses
-        });
+    save(profile = this.profile, expenses = this.expenses) {
+        if (!saveState({ profile, expenses })) return false;
+        this.profile = profile;
+        this.expenses = expenses;
+        return true;
     }
 
-    render() {
-        const hasProfile = Boolean(this.profile);
-        document.getElementById('authScreen').classList.toggle('hidden', hasProfile);
-        ['workspace', 'mainNav', 'headerLogButton'].forEach(id => {
-            document.getElementById(id).classList.toggle('hidden', !hasProfile);
-        });
-        if (!hasProfile) return;
+    isWorkspaceRoute() {
+        return Boolean(document.getElementById(location.hash.slice(1))?.classList.contains('workspace-view'));
+    }
 
-        this.showView();
+    render(focusHeading = false) {
+        const showWorkspace = Boolean(this.profile) && this.isWorkspaceRoute();
+        document.getElementById('landingPage').classList.toggle('hidden', showWorkspace);
+        ['workspace', 'workspaceHeader', 'mainNav'].forEach(id => {
+            document.getElementById(id).classList.toggle('hidden', !showWorkspace);
+        });
+        document.querySelectorAll('[data-start-label]').forEach(label => {
+            label.textContent = this.profile ? 'Open workspace' : 'Get started';
+        });
+        if (!showWorkspace) return;
+
+        this.showView(focusHeading);
         this.derived = computeDerivedData(this.profile, this.expenses);
 
         this.renderStatusStrip();
@@ -1470,7 +1638,7 @@ class UnmessifyApp {
 
     renderCharts() {
         if (window.updateCharts && !document.getElementById('insights').classList.contains('hidden')) {
-            window.updateCharts(this.profile, this.expenses, this.derived);
+            window.updateCharts(this.profile, this.derived.cycleExpenses, this.derived);
         }
     }
 
@@ -1517,9 +1685,9 @@ class UnmessifyApp {
         }
 
         // Factor 4: Consistency bonus - low variance (10 points)
-        if (this.expenses.length >= 3) {
+        if (this.derived.cycleExpenses.length >= 3) {
             const dailyTotals = {};
-            this.expenses.forEach(exp => {
+            this.derived.cycleExpenses.forEach(exp => {
                 dailyTotals[exp.date] = (dailyTotals[exp.date] || 0) + exp.cost;
             });
             const totals = Object.values(dailyTotals);
@@ -1573,15 +1741,10 @@ class UnmessifyApp {
 
         // Calculate consecutive days under budget
         let streak = 0;
-        const today = new Date();
-        const startDate = new Date(this.profile.startDate);
-
         for (let i = this.derived.daysElapsed - 1; i >= 0; i--) {
-            const checkDate = new Date(startDate);
-            checkDate.setDate(startDate.getDate() + i);
-            const dateStr = formatDate(checkDate);
+            const dateStr = addDays(this.profile.startDate, i);
 
-            const dayExpenses = this.expenses.filter(e => e.date === dateStr);
+            const dayExpenses = this.derived.cycleExpenses.filter(e => e.date === dateStr);
             const dayTotal = dayExpenses.reduce((sum, e) => sum + e.cost, 0);
 
             if (dayTotal > 0 && dayTotal <= this.derived.dailySafeLimit) {
@@ -1652,8 +1815,8 @@ class UnmessifyApp {
         const cheapestDay = document.getElementById('cheapestDay');
 
         // Calculate average per meal
-        if (this.expenses.length > 0) {
-            const avg = this.derived.totalSpent / this.expenses.length;
+        if (this.derived.cycleExpenses.length > 0) {
+            const avg = this.derived.totalSpent / this.derived.cycleExpenses.length;
             avgPerMeal.textContent = formatCurrency(avg);
         } else {
             avgPerMeal.textContent = '₹0';
@@ -1663,7 +1826,7 @@ class UnmessifyApp {
         const dayTotals = {};
         const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-        this.expenses.forEach(exp => {
+        this.derived.cycleExpenses.forEach(exp => {
             const date = new Date(exp.date);
             const dayName = dayNames[date.getDay()];
             dayTotals[dayName] = (dayTotals[dayName] || 0) + exp.cost;
@@ -1691,7 +1854,7 @@ class UnmessifyApp {
         const today = new Date();
         let weekMeals = 0;
 
-        this.expenses.forEach(exp => {
+        this.derived.cycleExpenses.forEach(exp => {
             // Count all meal types
             mealCounts[exp.mealType] = (mealCounts[exp.mealType] || 0) + 1;
             itemCounts[exp.itemType] = (itemCounts[exp.itemType] || 0) + 1;
@@ -1743,7 +1906,7 @@ class UnmessifyApp {
         // Today's Context
         const contextCard = document.getElementById('contextCard');
         const contextInsights = document.getElementById('contextInsights');
-        const insights = computeTodayContext(this.profile, this.expenses, this.derived);
+        const insights = computeTodayContext(this.profile, this.derived.cycleExpenses, this.derived);
 
         if (insights.length > 0) {
             contextCard.classList.remove('hidden');
@@ -1759,7 +1922,7 @@ class UnmessifyApp {
         // Delta Strip (What changed since yesterday)
         const deltaStrip = document.getElementById('deltaStrip');
         const deltaItems = document.getElementById('deltaItems');
-        const deltas = computeYesterdayDelta(this.profile, this.expenses, this.derived);
+        const deltas = computeYesterdayDelta(this.profile, this.derived.cycleExpenses, this.derived);
 
         if (deltas.length > 0) {
             deltaStrip.classList.remove('hidden');
@@ -1773,11 +1936,11 @@ class UnmessifyApp {
         }
 
         // 3-Day Forecast
-        const hasExpenses = this.expenses.length > 0;
+        const hasExpenses = this.derived.cycleExpenses.length > 0;
         document.getElementById('forecastBody').classList.toggle('hidden', !hasExpenses);
         document.getElementById('forecastEmpty').classList.toggle('hidden', hasExpenses);
 
-        const forecasts = computeForecast(this.profile, this.expenses, this.derived);
+        const forecasts = computeForecast(this.profile, this.derived.cycleExpenses, this.derived);
         forecasts.forEach((f, i) => {
             const forecastDate = new Date();
             forecastDate.setDate(forecastDate.getDate() + f.day);
@@ -1793,7 +1956,7 @@ class UnmessifyApp {
     renderPersonalization() {
         // Spending Personality
         const personalityCard = document.getElementById('personalityCard');
-        const personality = calculatePersonality(this.profile, this.expenses, this.derived);
+        const personality = calculatePersonality(this.profile, this.derived.cycleExpenses, this.derived);
 
         if (personality) {
             personalityCard.classList.remove('hidden');
@@ -1806,7 +1969,7 @@ class UnmessifyApp {
         // Personal Rules
         const rulesCard = document.getElementById('rulesCard');
         const rulesList = document.getElementById('rulesList');
-        const rules = generatePersonalRules(this.profile, this.expenses, this.derived);
+        const rules = generatePersonalRules(this.profile, this.derived.cycleExpenses, this.derived);
 
         if (rules.length > 0) {
             rulesCard.classList.remove('hidden');
@@ -1820,7 +1983,7 @@ class UnmessifyApp {
         // Month Narrative
         const narrativeCard = document.getElementById('narrativeCard');
         const narrativeBody = document.getElementById('narrativeBody');
-        const narrative = generateMonthNarrative(this.profile, this.expenses, this.derived);
+        const narrative = generateMonthNarrative(this.profile, this.derived.cycleExpenses, this.derived);
 
         if (narrativeCard) {
             if (narrative) {
@@ -1838,13 +2001,7 @@ class UnmessifyApp {
         document.getElementById('remainingCredits').textContent = formatCurrency(this.derived.remainingCredits);
         document.getElementById('remainingDays').textContent = this.derived.remainingDays;
 
-        const day = value => new Date(`${value}T12:00:00`);
-        const dateFormat = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-        const start = day(this.profile.startDate);
-        const end = day(this.derived.endDate);
-        document.getElementById('cycleLabel').textContent = dateFormat.formatRange
-            ? dateFormat.formatRange(start, end)
-            : `${dateFormat.format(start)} – ${dateFormat.format(end)}`;
+        document.getElementById('cycleLabel').textContent = formatCycleRange(this.profile.startDate, this.derived.endDate);
         document.getElementById('greeting').textContent = this.profile.userName?.trim()
             ? `Hi, ${this.profile.userName}. Here’s where your credits stand.`
             : 'Your mess credits at a glance.';
@@ -1880,7 +2037,11 @@ class UnmessifyApp {
 
         // Today hint
         const todayHint = document.getElementById('todayHint');
-        if (this.derived.todaySpend === 0) {
+        if (this.derived.today < this.profile.startDate) {
+            todayHint.textContent = 'Your credit cycle hasn’t started yet.';
+        } else if (this.derived.today > this.derived.endDate) {
+            todayHint.textContent = 'This credit cycle has ended. Update your dates in Settings.';
+        } else if (this.derived.todaySpend === 0) {
             todayHint.textContent = 'No expenses logged today.';
         } else if (this.derived.todaySpend > this.derived.dailySafeLimit) {
             todayHint.textContent = `Over limit by ${formatCurrency(this.derived.todaySpend - this.derived.dailySafeLimit)}`;
@@ -1897,8 +2058,6 @@ class UnmessifyApp {
         document.getElementById('daysInfo').textContent = `Day ${this.derived.daysElapsed} of ${this.profile.monthDays}`;
         const usedPercent = Math.round(this.derived.creditsUsedRatio * 100);
         document.getElementById('creditsUsedPercent').textContent = `${usedPercent}% used`;
-        document.getElementById('balanceDialPercent').textContent = `${usedPercent}%`;
-        document.getElementById('balanceDial').style.setProperty('--dial-progress', `${Math.min(100, usedPercent)}%`);
         document.getElementById('timeProgress').style.width = `${Math.min(100, this.derived.timeElapsedRatio * 100)}%`;
 
         const creditsProgress = document.getElementById('creditsProgress');
@@ -1911,7 +2070,7 @@ class UnmessifyApp {
         const detail = document.getElementById('surplusDeficit');
         const confidenceMeter = document.getElementById('confidenceMeter');
         const confidenceReason = document.getElementById('confidenceReason');
-        const hasExpenses = this.expenses.length > 0;
+        const hasExpenses = this.derived.cycleExpenses.length > 0;
         const predicted = this.derived.predictedExhaustionDate;
         const end = this.derived.endDate;
 
@@ -1943,7 +2102,7 @@ class UnmessifyApp {
         if (!hasExpenses) return;
 
         // Visual Confidence Meter
-        const confidencePercent = getConfidencePercent(this.expenses.length, this.derived.daysElapsed);
+        const confidencePercent = getConfidencePercent(this.derived.cycleExpenses.length, this.derived.daysElapsed);
         const confidenceFill = document.getElementById('confidenceFill');
         const confidencePercentEl = document.getElementById('confidencePercent');
         confidenceFill.style.width = `${confidencePercent}%`;
@@ -1960,7 +2119,7 @@ class UnmessifyApp {
 
         // Confidence reason text
         if (confidencePercent < 30) {
-            confidenceReason.textContent = `Low confidence · ${this.expenses.length} ${this.expenses.length === 1 ? 'entry' : 'entries'}`;
+            confidenceReason.textContent = `Low confidence · ${this.derived.cycleExpenses.length} ${this.derived.cycleExpenses.length === 1 ? 'entry' : 'entries'}`;
         } else if (confidencePercent < 60) {
             confidenceReason.textContent = 'Add more expenses for better predictions';
         } else {
@@ -1970,7 +2129,22 @@ class UnmessifyApp {
 
     renderAdvice() {
         const container = document.getElementById('adviceContainer');
-        const advice = generateAdvice(this.profile, this.derived, this.expenses);
+        const { cycleExpenses: expenses, today, endDate, dailySafeLimit, todaySpend } = this.derived;
+        const advice = expenses.length ? generateAdvice(this.profile, this.derived, expenses) : [];
+        const withinCycle = today >= this.profile.startDate && today <= endDate;
+        const recommendation = document.getElementById('overviewAdvice');
+        const recommendationLink = document.getElementById('recommendationLink');
+        const priorityAdvice = advice.find(item => item.severity !== 'low');
+        if (withinCycle) {
+            const allowanceLeft = formatCurrency(Math.max(0, dailySafeLimit - todaySpend));
+            recommendation.textContent = priorityAdvice?.message || `You have ${allowanceLeft} left in today’s allowance.`;
+        } else {
+            recommendation.textContent = today < this.profile.startDate
+                ? 'Your credit cycle starts later. Review your dates if you need to track meals today.'
+                : 'Your credit cycle has ended. Update your dates to start tracking the next cycle.';
+        }
+        recommendationLink.href = withinCycle ? '#insights' : '#settings';
+        recommendationLink.querySelector('span').textContent = withinCycle ? 'View insights' : 'Review dates';
 
         if (advice.length === 0) {
             container.innerHTML = `
@@ -2015,7 +2189,7 @@ class UnmessifyApp {
                 const category = categories[expense.itemType] || expense.itemType;
                 const meal = meals[expense.mealType] || expense.mealType;
                 const date = row.querySelector('time');
-                const button = row.querySelector('button');
+                const actions = row.querySelector('.expense-actions');
 
                 row.querySelector('.expense-name').textContent = expense.notes || category;
                 row.querySelector('.expense-meta').textContent = [
@@ -2025,10 +2199,11 @@ class UnmessifyApp {
                 date.dateTime = expense.date;
                 date.textContent = formatDateDisplay(expense.date);
                 if (allowDelete) {
-                    button.dataset.expenseId = expense.id;
-                    button.setAttribute('aria-label', `Delete ${expense.notes || category} expense`);
+                    row.firstElementChild.dataset.expenseId = expense.id;
+                    actions.querySelector('.expense-edit').setAttribute('aria-label', `Edit ${expense.notes || category} expense`);
+                    actions.querySelector('.expense-delete').setAttribute('aria-label', `Delete ${expense.notes || category} expense`);
                 } else {
-                    button.remove();
+                    actions.remove();
                 }
                 rows.append(row);
             });
@@ -2043,19 +2218,38 @@ class UnmessifyApp {
 
         const query = document.getElementById('expenseSearch').value.trim().toLowerCase();
         const meal = document.querySelector('#mealFilters [aria-pressed="true"]').dataset.mealFilter;
+        const currentCycleOnly = document.getElementById('expenseDates').value === 'cycle';
         const filtered = sorted.filter(expense =>
+            (!currentCycleOnly || (expense.date >= this.profile.startDate && expense.date <= this.derived.endDate)) &&
             (!meal || expense.mealType === meal) &&
             (!query || [expense.notes, categories[expense.itemType] || expense.itemType, meals[expense.mealType]]
                 .some(value => String(value ?? '').toLowerCase().includes(query)))
         );
         renderRows('expensesList', filtered, true);
+        document.querySelector('#expenseLedgerTotal strong').textContent = formatCurrency(
+            filtered.reduce((sum, expense) => sum + expense.cost, 0)
+        );
         const entryLabel = count === 1 ? 'entry' : 'entries';
-        document.getElementById('expenseCount').textContent = query || meal
+        document.getElementById('expenseCount').textContent = query || meal || currentCycleOnly
             ? `${filtered.length} of ${count} ${entryLabel}`
             : `${count} ${entryLabel}`;
         document.getElementById('ledgerToolbar').classList.toggle('hidden', count === 0);
         document.getElementById('expensesEmpty').classList.toggle('hidden', count > 0);
         document.getElementById('expensesNoResults').classList.toggle('hidden', count === 0 || filtered.length > 0);
+    }
+
+    updateCyclePreview() {
+        const formData = new FormData(document.getElementById('setupForm'));
+        const start = formData.get('startDate');
+        const valid = isCalendarDate(start) && Object.keys(this.validateSetupForm(formData)).length === 0;
+        document.getElementById('cyclePreviewValues').hidden = !valid;
+        document.getElementById('cyclePreviewEmpty').hidden = valid;
+        if (!valid) return;
+
+        const days = parseInt(formData.get('monthDays'), 10);
+        const end = addDays(start, days - 1);
+        document.getElementById('cyclePreviewDates').textContent = formatCycleRange(start, end);
+        document.getElementById('cyclePreviewAverage').textContent = `${formatCurrency(Number(formData.get('monthlyCredits')) / days)} / day`;
     }
 
     populateSettingsForms() {
@@ -2076,6 +2270,7 @@ class UnmessifyApp {
         document.getElementById('warningThreshold').value = Math.round(prefs.notificationThresholds.warning * 100);
         document.getElementById('dangerThreshold').value = Math.round(prefs.notificationThresholds.danger * 100);
 
+        this.updateCyclePreview();
         this.updateSafeLimitPreview();
     }
 }

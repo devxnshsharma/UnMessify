@@ -9,7 +9,7 @@ let depletionChart = null;
 
 const chartTheme = getComputedStyle(document.documentElement);
 const chartColors = {
-    primary: chartTheme.getPropertyValue('--accent').trim(),
+    primary: '#6650b8',
     safe: chartTheme.getPropertyValue('--safe').trim(),
     risk: chartTheme.getPropertyValue('--warning').trim(),
     danger: chartTheme.getPropertyValue('--danger').trim(),
@@ -19,12 +19,12 @@ const chartColors = {
     inset: chartTheme.getPropertyValue('--surface-inset').trim(),
     grid: chartTheme.getPropertyValue('--line').trim(),
     categories: {
-        veg: '#72c5aa',
-        paneer: '#f1be79',
-        chicken: '#e28683',
-        dessert: '#b5a4dc',
-        beverage: '#86abc7',
-        other: '#93a59f'
+        veg: '#327c67',
+        paneer: '#a65f24',
+        chicken: '#b6535a',
+        dessert: '#7b5ea2',
+        beverage: '#40719a',
+        other: '#68746d'
     }
 };
 
@@ -33,9 +33,6 @@ if (typeof Chart !== 'undefined') {
     Chart.defaults.borderColor = chartColors.grid;
     Chart.defaults.font.family = chartTheme.getPropertyValue('--sans').trim();
     Chart.defaults.font.weight = 500;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        Chart.defaults.animation = false;
-    }
 }
 
 /**
@@ -71,26 +68,21 @@ function updateDailySpendChart(profile, expenses, derived) {
     if (!ctx) return;
 
     // Prepare data: spending per day
-    const startDate = new Date(profile.startDate);
     const daysData = [];
     const labels = [];
     const safeLimitLine = [];
 
     for (let i = 0; i < profile.monthDays; i++) {
-        const currentDate = new Date(startDate);
-        currentDate.setDate(startDate.getDate() + i);
+        const currentDate = addDays(profile.startDate, i);
 
         labels.push(i + 1); // Day number
 
         // Sum expenses for this day
-        const dayExpenses = expenses.filter(exp => exp.date === formatDateISO(currentDate));
+        const dayExpenses = expenses.filter(exp => exp.date === currentDate);
         const dayTotal = dayExpenses.reduce((sum, exp) => sum + exp.cost, 0);
 
         // Only show data for days that have passed or today
-        const today = new Date();
-        today.setHours(23, 59, 59, 999);
-
-        if (currentDate <= today) {
+        if (currentDate <= derived.today) {
             daysData.push(dayTotal);
         } else {
             daysData.push(null);
@@ -119,7 +111,7 @@ function updateDailySpendChart(profile, expenses, derived) {
         labels: labels,
         datasets: [
             {
-                label: 'Daily Spend',
+                label: 'Daily spending',
                 data: daysData,
                 borderColor: chartColors.primary,
                 backgroundColor: chartColors.primary + '1a',
@@ -150,6 +142,7 @@ function updateDailySpendChart(profile, expenses, derived) {
     };
 
     const options = {
+        animation: false,
         responsive: true,
         maintainAspectRatio: false,
         interaction: {
@@ -287,6 +280,7 @@ function updateCategoryChart(expenses) {
     };
 
     const options = {
+        animation: false,
         responsive: true,
         maintainAspectRatio: false,
         cutout: '60%',
@@ -368,7 +362,6 @@ function updateDepletionChart(profile, expenses, derived) {
 
     if (!ctx) return;
 
-    const startDate = new Date(profile.startDate);
     const labels = [];
     const actualRemaining = [];
     const idealRemaining = [];
@@ -379,8 +372,7 @@ function updateDepletionChart(profile, expenses, derived) {
     let cumulativeSpend = 0;
 
     for (let i = 0; i < profile.monthDays; i++) {
-        const currentDate = new Date(startDate);
-        currentDate.setDate(startDate.getDate() + i);
+        const currentDate = addDays(profile.startDate, i);
 
         labels.push(i + 1);
 
@@ -388,11 +380,8 @@ function updateDepletionChart(profile, expenses, derived) {
         idealRemaining.push(profile.monthlyCredits - (dailyIdealDecrease * (i + 1)));
 
         // Actual remaining (cumulative)
-        const today = new Date();
-        today.setHours(23, 59, 59, 999);
-
-        if (currentDate <= today) {
-            const dayExpenses = expenses.filter(exp => exp.date === formatDateISO(currentDate));
+        if (currentDate <= derived.today) {
+            const dayExpenses = expenses.filter(exp => exp.date === currentDate);
             const dayTotal = dayExpenses.reduce((sum, exp) => sum + exp.cost, 0);
             cumulativeSpend += dayTotal;
             actualRemaining.push(profile.monthlyCredits - cumulativeSpend);
@@ -414,7 +403,7 @@ function updateDepletionChart(profile, expenses, derived) {
         labels: labels,
         datasets: [
             {
-                label: 'Actual Remaining',
+                label: 'Actual credits',
                 data: actualRemaining,
                 borderColor: chartColors.primary,
                 backgroundColor: (context) => {
@@ -437,7 +426,7 @@ function updateDepletionChart(profile, expenses, derived) {
                 spanGaps: false
             },
             {
-                label: 'Ideal Pace',
+                label: 'Planned pace',
                 data: idealRemaining,
                 borderColor: chartColors.safe,
                 borderWidth: 2,
@@ -449,6 +438,7 @@ function updateDepletionChart(profile, expenses, derived) {
     };
 
     const options = {
+        animation: false,
         responsive: true,
         maintainAspectRatio: false,
         interaction: {
@@ -554,11 +544,3 @@ function updateDepletionChart(profile, expenses, derived) {
 // ==========================================
 // UTILITY FUNCTIONS
 // ==========================================
-
-function formatDateISO(date) {
-    const d = new Date(date);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-}

@@ -4,81 +4,444 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="Track your campus mess credits, log meals, and plan what you can spend each day.">
-    <meta name="theme-color" content="#081513">
+    <meta name="theme-color" content="#f3f2ef">
     <title>Unmessify · Mess credit tracker</title>
+    <link rel="icon" type="image/png" href="assets/unmessify-logo.png">
+    <link rel="apple-touch-icon" href="assets/unmessify-logo.png">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="landing.css">
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
     <script defer src="charts.js"></script>
+    <script defer src="landing.js"></script>
     <script defer src="app.js"></script>
 </head>
 <body>
     <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-        <symbol id="icon-tray" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="4"/><path d="M13.5 4.5v15m0-7.5H21"/><circle cx="8.4" cy="12" r="2.2"/></symbol>
-        <symbol id="icon-overview" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.3"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.3"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.3"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.3"/></symbol>
-        <symbol id="icon-receipt" viewBox="0 0 24 24"><path d="M5 3.5h14v17l-3-2-4 2-4-2-3 2v-17Zm4 5h6m-6 4h6"/></symbol>
-        <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></symbol>
-        <symbol id="icon-insights" viewBox="0 0 24 24"><path d="M3.5 4v16h17M7 15l4-5 4 2 5-6m-4 0h4v4"/></symbol>
-        <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h9m4 0h3"/><circle cx="12" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
-        <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-        <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4.5 12h14m-5-5 5 5-5 5"/></symbol>
-        <symbol id="icon-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M8 3.5v4m8-4v4m-12 3h16"/></symbol>
-        <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 1.5"/></symbol>
-        <symbol id="icon-fork" viewBox="0 0 24 24"><path d="M4.5 4v5.5c0 2 1.5 3 3 3s3-1 3-3V4m-3 0v16m12 0V4c-3.5 1.5-4.5 4.5-4.5 8h4.5"/></symbol>
-        <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v2"/></symbol>
-        <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
-        <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9 6.5v-3h6v3m-9 0 1 14h10l1-14M10 10v6.5m4-6.5v6.5"/></symbol>
+        <!-- Hugeicons Core Free 4.5.0, as used by Underleaf. See assets/hugeicons-LICENSE.md. -->
+        <symbol id="icon-tray" viewBox="0 0 24 24">
+            <path d="M5 3H14C14.93 3 15.395 3 15.7765 3.10222C16.8117 3.37962 17.6204 4.18827 17.8978 5.22354C18 5.60504 18 6.07003 18 7H5C3.89543 7 3 6.10457 3 5C3 3.89543 3.89543 3 5 3Z"/>
+            <path d="M3 5V15C3 17.8284 3 19.2426 3.87868 20.1213C4.75736 21 6.17157 21 9 21H15C17.8284 21 19.2426 21 20.1213 20.1213C21 19.2426 21 17.8284 21 15V13C21 10.1716 21 8.75736 20.1213 7.87868C19.2426 7 17.8284 7 15 7H7"/>
+            <path d="M21 12H19C18.535 12 18.3025 12 18.1118 12.0511C17.5941 12.1898 17.1898 12.5941 17.0511 13.1118C17 13.3025 17 13.535 17 14C17 14.465 17 14.6975 17.0511 14.8882C17.1898 15.4059 17.5941 15.8102 18.1118 15.9489C18.3025 16 18.535 16 19 16H21"/>
+        </symbol>
+        <symbol id="icon-overview" viewBox="0 0 24 24">
+            <path d="M4.31802 19.682C5.63604 21 7.75736 21 12 21C16.2426 21 18.364 21 19.682 19.682C21 18.364 21 16.2426 21 12C21 7.75736 21 5.63604 19.682 4.31802C18.364 3 16.2426 3 12 3C7.75736 3 5.63604 3 4.31802 4.31802C3 5.63604 3 7.75736 3 12C3 16.2426 3 18.364 4.31802 19.682Z"/>
+            <path d="M12 3V21"/>
+            <path d="M21.0059 11.9941H3.00586"/>
+        </symbol>
+        <symbol id="icon-receipt" viewBox="0 0 24 24">
+            <path d="M13.2348 21.5038L13.1721 21.4536C12.9417 21.2692 12.8265 21.177 12.7111 21.114C12.263 20.8692 11.7213 20.8692 11.2733 21.1139C11.1578 21.177 11.0426 21.2692 10.8123 21.4536L10.7496 21.5037C10.5532 21.6609 10.4551 21.7395 10.3606 21.7947C9.84124 22.0985 9.19069 22.0625 8.70804 21.7031C8.62026 21.6378 8.53135 21.5488 8.35353 21.3709C8.21601 21.2334 8.14725 21.1646 8.0772 21.1094C7.69554 20.809 7.19212 20.712 6.72624 20.8492C6.64073 20.8743 6.55132 20.9127 6.3726 20.9893L6.08848 21.1111C5.46452 21.3787 5.15251 21.5125 4.89946 21.4889C4.56747 21.458 4.27273 21.2635 4.11353 20.9704C3.99219 20.747 3.99219 20.4074 3.99219 19.7282V8.00302C3.99219 5.17314 3.99219 3.7582 4.87088 2.87908C5.74957 1.99995 7.1638 1.99997 9.99225 2L13.9923 2.00004C16.8207 2.00008 18.2349 2.00009 19.1135 2.87921C19.9922 3.75833 19.9922 5.17324 19.9922 8.00306V19.7283C19.9922 20.4075 19.9922 20.747 19.8709 20.9704C19.7117 21.2636 19.4169 21.4581 19.0848 21.489C18.8318 21.5126 18.5198 21.3788 17.8959 21.1112L17.6118 20.9894C17.4331 20.9127 17.3437 20.8744 17.2582 20.8492C16.7923 20.712 16.2888 20.809 15.9071 21.1096C15.8371 21.1647 15.7683 21.2335 15.6308 21.371C15.4531 21.5489 15.3642 21.6378 15.2764 21.7032C14.7937 22.0626 14.1431 22.0986 13.6237 21.7947C13.5292 21.7395 13.4311 21.6609 13.2348 21.5038Z"/>
+            <path d="M8 8H16M8 12H16M8 16H13"/>
+        </symbol>
+        <symbol id="icon-search" viewBox="0 0 24 24">
+            <path d="M17 17L21 21"/>
+            <path d="M19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19C15.4183 19 19 15.4183 19 11Z"/>
+        </symbol>
+        <symbol id="icon-insights" viewBox="0 0 24 24">
+            <path d="M21 21H10C6.70017 21 5.05025 21 4.02513 19.9749C3 18.9497 3 17.2998 3 14V3"/>
+            <path d="M13 10L13 21"/>
+            <path d="M18 13L18 21"/>
+            <path d="M8 13L8 20"/>
+            <path d="M21 7.98693C19.16 7.98693 17.1922 8.24252 15.8771 6.49346C14.3798 4.50218 11.6202 4.50218 10.1229 6.49346C8.80782 8.24252 6.84003 7.98693 5 7.98693H3"/>
+        </symbol>
+        <symbol id="icon-settings" viewBox="0 0 24 24">
+            <path d="M15.5 12C15.5 13.933 13.933 15.5 12 15.5C10.067 15.5 8.5 13.933 8.5 12C8.5 10.067 10.067 8.5 12 8.5C13.933 8.5 15.5 10.067 15.5 12Z"/>
+            <path d="M21.011 14.0965C21.5329 13.9558 21.7939 13.8854 21.8969 13.7508C22 13.6163 22 13.3998 22 12.9669V11.0332C22 10.6003 22 10.3838 21.8969 10.2493C21.7938 10.1147 21.5329 10.0443 21.011 9.90358C19.0606 9.37759 17.8399 7.33851 18.3433 5.40087C18.4817 4.86799 18.5509 4.60156 18.4848 4.44529C18.4187 4.28902 18.2291 4.18134 17.8497 3.96596L16.125 2.98673C15.7528 2.77539 15.5667 2.66972 15.3997 2.69222C15.2326 2.71472 15.0442 2.90273 14.6672 3.27873C13.208 4.73448 10.7936 4.73442 9.33434 3.27864C8.95743 2.90263 8.76898 2.71463 8.60193 2.69212C8.43489 2.66962 8.24877 2.77529 7.87653 2.98663L6.15184 3.96587C5.77253 4.18123 5.58287 4.28891 5.51678 4.44515C5.45068 4.6014 5.51987 4.86787 5.65825 5.4008C6.16137 7.3385 4.93972 9.37763 2.98902 9.9036C2.46712 10.0443 2.20617 10.1147 2.10308 10.2492C2 10.3838 2 10.6003 2 11.0332V12.9669C2 13.3998 2 13.6163 2.10308 13.7508C2.20615 13.8854 2.46711 13.9558 2.98902 14.0965C4.9394 14.6225 6.16008 16.6616 5.65672 18.5992C5.51829 19.1321 5.44907 19.3985 5.51516 19.5548C5.58126 19.7111 5.77092 19.8188 6.15025 20.0341L7.87495 21.0134C8.24721 21.2247 8.43334 21.3304 8.6004 21.3079C8.76746 21.2854 8.95588 21.0973 9.33271 20.7213C10.7927 19.2644 13.2088 19.2643 14.6689 20.7212C15.0457 21.0973 15.2341 21.2853 15.4012 21.3078C15.5682 21.3303 15.7544 21.2246 16.1266 21.0133L17.8513 20.034C18.2307 19.8187 18.4204 19.711 18.4864 19.5547C18.5525 19.3984 18.4833 19.132 18.3448 18.5991C17.8412 16.6616 19.0609 14.6226 21.011 14.0965Z"/>
+        </symbol>
+        <symbol id="icon-plus" viewBox="0 0 24 24">
+            <path d="M11.9922 4.00012V20.0001M19.9922 12.0001H3.99222"/>
+        </symbol>
+        <symbol id="icon-arrow" viewBox="0 0 24 24">
+            <path d="M18.5 12L4.99997 12"/>
+            <path d="M13 18C13 18 19 13.5811 19 12C19 10.4188 13 6 13 6"/>
+        </symbol>
+        <symbol id="icon-calendar" viewBox="0 0 24 24">
+            <path d="M16 2V6M8 2V6"/>
+            <path d="M13 4H11C7.22876 4 5.34315 4 4.17157 5.17157C3 6.34315 3 8.22876 3 12V14C3 17.7712 3 19.6569 4.17157 20.8284C5.34315 22 7.22876 22 11 22H13C16.7712 22 18.6569 22 19.8284 20.8284C21 19.6569 21 17.7712 21 14V12C21 8.22876 21 6.34315 19.8284 5.17157C18.6569 4 16.7712 4 13 4Z"/>
+            <path d="M3 10H21"/>
+            <path d="M10 18.5002L9.99999 13.8474C9.99999 13.6557 9.86325 13.5002 9.69458 13.5002H9M14 18.4983L15.4855 13.8923C15.4951 13.8626 15.5 13.8315 15.5 13.8002C15.5 13.6346 15.3657 13.5002 15.2 13.5002L13 13.5"/>
+        </symbol>
+        <symbol id="icon-fork" viewBox="0 0 24 24">
+            <path d="M15 10L4 21.001"/>
+            <path d="M17.9999 3.00098L14.9999 6.00098C14.4547 6.54623 14.1821 6.81885 14.0363 7.11295C13.759 7.6725 13.759 8.32945 14.0363 8.88901C14.1821 9.1831 14.4547 9.45573 14.9999 10.001C15.5452 10.5462 15.8178 10.8189 16.1119 10.9646C16.6715 11.2419 17.3284 11.2419 17.888 10.9646C18.1821 10.8189 18.4547 10.5462 18.9999 10.001L21.9999 7.00098"/>
+            <path d="M20 4.99902L17 7.99902"/>
+            <path d="M8.84473 9.84571C7.47968 11.2108 5.60771 11.552 3.90145 9.84571C2.19514 8.13939 1.30058 5.03166 2.66563 3.66661C4.03069 2.30156 7.13841 3.19611 8.84473 4.90243C10.551 6.60868 10.2098 8.48065 8.84473 9.84571ZM8.84473 9.84571L20 21.001"/>
+        </symbol>
+        <symbol id="icon-lock" viewBox="0 0 24 24">
+            <path d="M18 10.9971C17.6078 10.1968 16.5481 9.02153 14.3703 9.07154C14.3703 9.07154 12.6431 8.99652 10.6906 8.99652C8.73815 8.99652 7.82408 9.04224 6.25999 9.07154C5.25872 9.04653 3.35629 9.2716 2.48017 11.3472C1.90444 13.0976 1.87941 16.7736 2.22986 18.6241C2.30495 19.5744 2.80559 20.8998 4.35757 21.6C5.30878 22.1001 6.83573 21.9 7.98719 22.0001M5.98464 8.1963C5.93458 5.82065 5.83445 3.94514 8.58796 2.39472C9.51414 2.01962 10.8909 1.69453 12.5931 2.49475C14.3703 3.57004 14.5917 4.70802 14.7458 4.99543C15.1713 6.12074 14.9461 7.72117 14.9961 8.37135"/>
+            <path d="M15.5 19.7351C15.5 20.9792 14.4911 21.9656 13.2552 21.9656C12.0194 21.9656 11 20.9792 11 19.7351C11 18.4911 12.0194 17.4915 13.2552 17.4915C14.4911 17.4915 15.5 18.4911 15.5 19.7351Z"/>
+            <path d="M22 15.8482L20.3731 14.3089C19.6 13.5692 18.95 14.2149 18.6264 14.4906L17.2156 15.8482L15.225 17.7909M17.2156 15.8482L18.825 17.3936"/>
+        </symbol>
+        <symbol id="icon-close" viewBox="0 0 24 24">
+            <path d="M18.9991 19L5 5.00098"/>
+            <path d="M19 5L5.00092 18.999"/>
+        </symbol>
+        <symbol id="icon-trash" viewBox="0 0 24 24">
+            <path d="M18.8516 16.3743L19.5 6H4.5L5.14839 16.3743C5.315 19.0401 5.39831 20.373 6.26426 21.1865C7.13021 22 8.46571 22 11.1367 22H12.8633C15.5343 22 16.8698 22 17.7357 21.1865C18.6017 20.373 18.685 19.0401 18.8516 16.3743Z"/>
+            <path d="M15.5 6H21M15.5 6L15.3721 4.97683C15.1595 3.2762 13.7139 2 12 2C10.2861 2 8.84047 3.2762 8.6279 4.97683L8.5 6M15.5 6H8.5M3 6H8.5"/>
+            <path d="M9.5 11V17M14.5 11V17"/>
+        </symbol>
+        <symbol id="icon-edit" viewBox="0 0 24 24">
+            <path d="M16.4249 4.60509L17.4149 3.6151C18.2351 2.79497 19.5648 2.79497 20.3849 3.6151C21.205 4.43524 21.205 5.76493 20.3849 6.58507L19.3949 7.57506M16.4249 4.60509L9.76558 11.2644C9.25807 11.772 8.89804 12.4078 8.72397 13.1041L8 16L10.8959 15.276C11.5922 15.102 12.228 14.7419 12.7356 14.2344L19.3949 7.57506M16.4249 4.60509L19.3949 7.57506"/>
+            <path d="M18.9999 13.5C18.9999 16.7875 18.9999 18.4312 18.092 19.5376C17.9258 19.7401 17.7401 19.9258 17.5375 20.092C16.4312 21 14.7874 21 11.4999 21H11C7.22876 21 5.34316 21 4.17159 19.8284C3.00003 18.6569 3 16.7712 3 13V12.5C3 9.21252 3 7.56879 3.90794 6.46244C4.07417 6.2599 4.2599 6.07417 4.46244 5.90794C5.56879 5 7.21252 5 10.5 5"/>
+        </symbol>
+        <symbol id="icon-print" viewBox="0 0 24 24">
+            <path d="M17 17H18.6667C19.9128 17 20.5359 17 21 16.7321C21.304 16.5565 21.5565 16.304 21.732 16C22 15.5359 22 14.9128 22 13.6667C22 11.1744 22 9.9282 21.4641 9C21.113 8.39192 20.6081 7.88697 20 7.5359C19.0718 7 17.8256 7 15.3333 7H8.66667C6.17436 7 4.9282 7 4 7.5359C3.39192 7.88697 2.88697 8.39192 2.5359 9C2 9.9282 2 11.1744 2 13.6667C2 14.9128 2 15.5359 2.26795 16C2.44349 16.304 2.69596 16.5565 3 16.7321C3.4641 17 4.08718 17 5.33333 17H7"/>
+            <path d="M17 7V5C17 3.58579 17 2.87868 16.5607 2.43934C16.1213 2 15.4142 2 14 2H10C8.58579 2 7.87868 2 7.43934 2.43934C7 2.87868 7 3.58579 7 5V7"/>
+            <path d="M17 14V19C17 20.4142 17 21.1213 16.5607 21.5607C16.1213 22 15.4142 22 14 22H10C8.58579 22 7.87868 22 7.43934 21.5607C7 21.1213 7 20.4142 7 19V14H17Z"/>
+            <path d="M18.8748 10.25H18.7498M18.9998 10.25C18.9998 10.3881 18.8879 10.5 18.7498 10.5C18.6117 10.5 18.4998 10.3881 18.4998 10.25C18.4998 10.1119 18.6117 10 18.7498 10C18.8879 10 18.9998 10.1119 18.9998 10.25Z"/>
+        </symbol>
+        <symbol id="icon-download" viewBox="0 0 24 24">
+            <path d="M16.9504 12.1817C17.1981 12.814 16.5076 13.5726 15.1267 15.0899C13.6702 16.6902 12.9201 17.4904 12 17.5C11.0799 17.4904 10.3298 16.6902 8.87331 15.0899C7.49239 13.5726 6.80193 12.814 7.04964 12.1817C7.05868 12.1586 7.06851 12.1359 7.0791 12.1135C7.34928 11.542 8.24477 11.5029 10 11.5002V4.99998C10 4.53501 10 4.30253 10.0511 4.11179C10.1898 3.59414 10.5941 3.1898 11.1118 3.05111C11.3025 3 11.535 3 12 3C12.4649 3 12.6974 3 12.8882 3.05111C13.4058 3.1898 13.8102 3.59414 13.9489 4.11179C14 4.30253 14 4.53501 14 4.99998V11.5002C15.7552 11.5029 16.6507 11.542 16.9209 12.1135C16.9315 12.1359 16.9413 12.1586 16.9504 12.1817Z"/>
+            <path d="M5.00006 21H19.0001"/>
+        </symbol>
+        <symbol id="icon-upload" viewBox="0 0 24 24">
+            <path d="M4 12L4 14.5442C4 17.7892 4 19.4117 4.88607 20.5107C5.06508 20.7327 5.26731 20.9349 5.48933 21.1139C6.58831 22 8.21082 22 11.4558 22C12.1614 22 12.5141 22 12.8372 21.886C12.9044 21.8623 12.9702 21.835 13.0345 21.8043C13.3436 21.6564 13.593 21.407 14.0919 20.9081L18.8284 16.1716C19.4065 15.5935 19.6955 15.3045 19.8478 14.9369C20 14.5694 20 14.1606 20 13.3431V10C20 6.22876 20 4.34315 18.8284 3.17157C17.6569 2 15.7712 2 12 2M13 21.5V21C13 18.1716 13 16.7574 13.8787 15.8787C14.7574 15 16.1716 15 19 15H19.5"/>
+            <path d="M10 5C9.41016 4.39316 7.84027 2 7 2C6.15973 2 4.58984 4.39316 4 5M7 3L7 10"/>
+        </symbol>
+        <symbol id="icon-repeat" viewBox="0 0 24 24">
+            <path d="M20.0092 2V5.13219C20.0092 5.42605 19.6418 5.55908 19.4537 5.33333C17.6226 3.2875 14.9617 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12"/>
+        </symbol>
+        <symbol id="icon-github" viewBox="0 0 24 24">
+            <path d="M10 20.5675C6.57143 21.7248 3.71429 20.5675 2 17"/>
+            <path d="M10 22V18.7579C10 18.1596 10.1839 17.6396 10.4804 17.1699C10.6838 16.8476 10.5445 16.3904 10.1771 16.2894C7.13394 15.4528 5 14.1077 5 9.64606C5 8.48611 5.38005 7.39556 6.04811 6.4464C6.21437 6.21018 6.29749 6.09208 6.31748 5.9851C6.33746 5.87813 6.30272 5.73852 6.23322 5.45932C5.95038 4.32292 5.96871 3.11619 6.39322 2.02823C6.39322 2.02823 7.27042 1.74242 9.26698 2.98969C9.72282 3.27447 9.95075 3.41686 10.1515 3.44871C10.3522 3.48056 10.6206 3.41384 11.1573 3.28041C11.8913 3.09795 12.6476 3 13.5 3C14.3524 3 15.1087 3.09795 15.8427 3.28041C16.3794 3.41384 16.6478 3.48056 16.8485 3.44871C17.0493 3.41686 17.2772 3.27447 17.733 2.98969C19.7296 1.74242 20.6068 2.02823 20.6068 2.02823C21.0313 3.11619 21.0496 4.32292 20.7668 5.45932C20.6973 5.73852 20.6625 5.87813 20.6825 5.9851C20.7025 6.09207 20.7856 6.21019 20.9519 6.4464C21.6199 7.39556 22 8.48611 22 9.64606C22 14.1077 19.8661 15.4528 16.8229 16.2894C16.4555 16.3904 16.3162 16.8476 16.5196 17.1699C16.8161 17.6396 17 18.1596 17 18.7579V22"/>
+        </symbol>
     </svg>
-    <header class="site-header">
+    <header class="site-header hidden" id="workspaceHeader">
         <div class="shell header-inner">
-            <a class="wordmark" href="#overview" aria-label="Unmessify home"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-tray"></use></svg></span>Unmessify</a>
+            <a class="wordmark" href="#home" aria-label="Unmessify home"><img class="brand-mark" src="assets/unmessify-logo.png" alt="" width="26" height="26">Unmessify</a>
             <nav class="main-nav hidden" id="mainNav" aria-label="Main navigation">
                 <a href="#overview" data-view="overview" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#icon-overview"></use></svg><span>Overview</span></a>
                 <a href="#expenses" data-view="expenses"><svg class="icon" aria-hidden="true"><use href="#icon-receipt"></use></svg><span>Expenses</span></a>
                 <a href="#insights" data-view="insights"><svg class="icon" aria-hidden="true"><use href="#icon-insights"></use></svg><span>Insights</span></a>
                 <a href="#settings" data-view="settings"><svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg><span>Settings</span></a>
             </nav>
-            <button class="btn btn-primary hidden" id="headerLogButton" type="button" data-log-expense><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>Log expense</button>
         </div>
     </header>
 
     <main class="shell main-container">
-        <section class="onboarding" id="authScreen" aria-labelledby="onboardingTitle">
-            <div class="onboarding-hero">
-                <img src="assets/mess-thali.jpg" alt="A stainless steel thali with rice, dal, roti and vegetables">
-                <div class="onboarding-hero-copy">
-                    <p><span class="hero-dot"></span> Campus mess planner</p>
-                    <p class="onboarding-display">Make your credits last.</p>
-                </div>
-            </div>
-            <div class="onboarding-card">
-                <div class="onboarding-intro">
-                    <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#icon-tray"></use></svg></span>
-                    <h1 id="onboardingTitle" tabindex="-1">Set up your mess credits</h1>
-                    <p>Know what’s left in your plan and what you can spend today.</p>
-                </div>
-                <form id="quickSetupForm" class="stack-form">
-                    <div class="form-group">
-                        <label for="userName" class="form-label">Name <span class="muted">(optional)</span></label>
-                        <input type="text" id="userName" name="userName" class="form-input" autocomplete="given-name" placeholder="Your first name">
-                    </div>
-                    <div class="form-group">
-                        <label for="quickCredits" class="form-label">Monthly credits (₹)</label>
-                        <input type="number" id="quickCredits" class="form-input" value="6000" min="3000" max="10000" required>
-                        <span class="form-hint">Enter ₹3,000 to ₹10,000.</span>
-                    </div>
-                    <fieldset class="form-group">
-                        <legend class="form-label">Food preference</legend>
-                        <div class="radio-group">
-                            <label class="radio-label"><input type="radio" name="quickVeg" value="false" checked><span>Non-vegetarian</span></label>
-                            <label class="radio-label"><input type="radio" name="quickVeg" value="true"><span>Vegetarian</span></label>
+        <div class="landing" id="landingPage">
+            <nav class="landing-nav" aria-label="Website">
+                <div class="landing-nav-group">
+                    <a class="landing-brand" href="#home" aria-label="Unmessify home">
+                        <img src="assets/unmessify-logo.png" alt="" width="28" height="28">
+                        <span>Unmessify</span>
+                    </a>
+                    <button class="landing-nav-toggle" type="button" aria-label="Unmessify navigation" aria-expanded="false" aria-controls="landingNavLinks">
+                        <img src="assets/unmessify-logo.png" alt="" width="28" height="28">
+                    </button>
+                    <div class="landing-nav-links" id="landingNavLinks">
+                        <div>
+                            <a class="landing-nav-home" href="#home">Home</a>
+                            <a href="#features">Features</a>
+                            <a href="#app">Preview</a>
+                            <a href="#templates">Templates</a>
+                            <a href="#privacy">Privacy</a>
+                            <a href="#questions">Questions</a>
                         </div>
-                    </fieldset>
-                    <button type="submit" class="btn btn-primary btn-wide" id="quickStartBtn">Start tracking <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></button>
-                </form>
-                <p class="device-note"><svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg> Your data stays in this browser.</p>
+                    </div>
+                </div>
+                <a class="landing-source" href="https://github.com/devxnshsharma/UnMessify" aria-label="Source on GitHub">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-github"></use></svg>
+                </a>
+                <a class="landing-button landing-button-white" href="#overview" data-open-workspace data-start-label>Get started</a>
+            </nav>
+
+            <section class="landing-hero" id="home" aria-labelledby="landingTitle" tabindex="-1">
+                <div class="landing-hero-copy">
+                    <h1 id="landingTitle" tabindex="-1">
+                        <span>Make your <span class="landing-tone-orange"><span class="landing-sticker" aria-hidden="true"><svg class="icon"><use href="#icon-receipt"></use></svg></span> mess credits</span></span>
+                        <span>last the <span class="landing-tone-purple"><img src="assets/unmessify-logo.png" alt="" width="72" height="72"> month.</span></span>
+                    </h1>
+                    <p>Log your meals, see what’s left, and know how much you can spend per day.</p>
+                    <div class="landing-actions">
+                        <a class="landing-button landing-button-dark" href="#overview" data-open-workspace><span data-start-label>Get started</span><svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+                        <a class="landing-button landing-button-outline" href="#app">See it in action</a>
+                    </div>
+                    <p class="landing-fine-print">No account required <span aria-hidden="true">·</span> Saved in your browser</p>
+                </div>
+
+                <div class="landing-demo" id="app" tabindex="-1">
+                    <div class="demo-back-sheet demo-back-left" aria-hidden="true">
+                        <small>UNMESSIFY / MEAL RECORD</small>
+                        <h3>Weekly spending</h3>
+                        <div class="demo-lines"><i></i><i></i><i></i></div>
+                        <div class="demo-bars" style="--bar-color: #8168bd"><i style="--height: 40%"></i><i style="--height: 56%"></i><i style="--height: 48%"></i><i style="--height: 76%"></i><i style="--height: 62%"></i></div>
+                        <p>Five days of meal records</p>
+                    </div>
+                    <div class="demo-back-sheet demo-back-right" aria-hidden="true">
+                        <small>UNMESSIFY / MONTHLY PLAN</small>
+                        <h3>Credit statement</h3>
+                        <div class="demo-ledger">
+                            <div><span>Opening credits</span><strong>₹6,000</strong></div>
+                            <div><span>Meals logged</span><strong>₹1,800</strong></div>
+                            <div><span>Balance</span><strong>₹4,200</strong></div>
+                        </div>
+                        <div class="demo-lines"><i></i><i></i><i></i></div>
+                    </div>
+                    <section class="demo-window" aria-labelledby="demoTitle" aria-describedby="demoNote">
+                        <div class="demo-toolbar">
+                            <div class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                            <h2 id="demoTitle">Mess overview</h2>
+                            <span id="demoNote">Sample workspace</span>
+                        </div>
+                        <div class="demo-window-body">
+                            <div class="demo-view-buttons" role="group" aria-label="Sample views">
+                                <button type="button" data-demo-view="sampleOverview" aria-controls="sampleOverview" aria-pressed="true">Overview</button>
+                                <button type="button" data-demo-view="sampleSpending" aria-controls="sampleSpending" aria-pressed="false">Spending</button>
+                                <button type="button" data-demo-view="sampleForecast" aria-controls="sampleForecast" aria-pressed="false">Forecast</button>
+                            </div>
+                            <div class="demo-main">
+                                <div class="demo-paper" id="sampleOverview">
+                                    <p class="demo-kicker">Monthly credit plan</p>
+                                    <h3>Credit balance</h3>
+                                    <p class="demo-balance">₹4,200 <span>of ₹6,000</span></p>
+                                    <div class="demo-meter" aria-hidden="true"><i style="--progress: 30%"></i></div>
+                                    <div class="demo-ledger">
+                                        <div><span>Spent this cycle</span><strong>₹1,800</strong></div>
+                                        <div><span>Days remaining</span><strong>21</strong></div>
+                                        <div><span>Available per day</span><strong>₹200</strong></div>
+                                    </div>
+                                </div>
+                                <div class="demo-paper" id="sampleSpending" hidden>
+                                    <p class="demo-kicker">Recent expenses</p>
+                                    <h3>Today’s meals</h3>
+                                    <div class="demo-ledger">
+                                        <div><span>Breakfast · Poha and tea</span><strong>₹45</strong></div>
+                                        <div><span>Lunch · Mess thali</span><strong>₹95</strong></div>
+                                        <div><span>Snack · Sandwich</span><strong>₹45</strong></div>
+                                        <div><span>Total today</span><strong>₹185</strong></div>
+                                    </div>
+                                </div>
+                                <div class="demo-paper" id="sampleForecast" hidden>
+                                    <p class="demo-kicker">Spending simulator</p>
+                                    <h3>What if you log a meal?</h3>
+                                    <p class="demo-balance"><output id="sampleRemaining" aria-live="polite">₹4,200</output> <span>remaining</span></p>
+                                    <div class="landing-segment" role="group" aria-label="Sample expense">
+                                        <button type="button" data-sample-amount="0" aria-pressed="true">₹0</button>
+                                        <button type="button" data-sample-amount="150" aria-pressed="false">₹150</button>
+                                        <button type="button" data-sample-amount="300" aria-pressed="false">₹300</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <aside class="demo-inspector">
+                                <span class="landing-chip landing-chip-green">On track</span>
+                                <h3>Recommendation</h3>
+                                <p>Keep spending near ₹200 a day to make your credits last this cycle.</p>
+                                <p class="demo-inspector-foot"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg> 21 days left in this plan</p>
+                            </aside>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <section class="landing-section" id="features" aria-labelledby="featuresTitle" tabindex="-1">
+                <h2 class="landing-statement" id="featuresTitle" data-reveal>
+                    See your <span class="landing-tone-purple landing-statement-word"><span class="landing-glyph purple" aria-hidden="true"><svg class="icon"><use href="#icon-overview"></use></svg></span> balance<span class="landing-punctuation">,</span></span>
+                    <span class="landing-tone-blue landing-statement-word"><span class="landing-glyph blue" aria-hidden="true"><svg class="icon"><use href="#icon-fork"></use></svg></span> meals<span class="landing-punctuation">,</span></span>
+                    <span class="landing-tone-orange"><span class="landing-glyph orange" aria-hidden="true"><svg class="icon"><use href="#icon-receipt"></use></svg></span> spending</span> and
+                    <span class="landing-tone-green"><span class="landing-glyph green" aria-hidden="true"><svg class="icon"><use href="#icon-insights"></use></svg></span> forecast</span> in one place.
+                </h2>
+                <div class="landing-benefits" data-reveal>
+                    <div><h3>Know what’s safe to spend</h3><p>Your daily allowance adjusts as you log meals and your plan moves forward.</p></div>
+                    <div><h3>Log a meal in seconds</h3><p>Enter the cost, pick a meal, and add a note if you want to find it again.</p></div>
+                    <div><h3>Keep your own records</h3><p>Download a backup from Settings or print the current workspace view.</p></div>
+                </div>
+
+                <article class="landing-card landing-showcase">
+                    <div class="landing-card-copy" data-reveal>
+                        <span class="landing-chip landing-chip-purple">Overview</span>
+                        <h3>Know where the month stands.</h3>
+                        <p>Read the recommendation first, then check how much is left, which meals cost the most, and where you’re projected to finish.</p>
+                    </div>
+                    <div class="landing-stage landing-paper-gallery" aria-label="Three sample reports">
+                        <article class="mini-sheet">
+                            <p class="demo-kicker">Sample · Expenses</p><h4>Meals this week</h4>
+                            <div class="demo-ledger"><div><span>Breakfast</span><strong>₹260</strong></div><div><span>Lunch</span><strong>₹510</strong></div><div><span>Dinner</span><strong>₹475</strong></div></div>
+                        </article>
+                        <article class="mini-sheet">
+                            <p class="demo-kicker">Sample · Overview</p><h4>Monthly balance</h4>
+                            <p class="mini-total">₹4,200</p><div class="demo-meter" aria-hidden="true"><i style="--progress:30%"></i></div>
+                            <p class="mini-callout">About ₹200 a day for the remainder of the cycle.</p>
+                        </article>
+                        <article class="mini-sheet">
+                            <p class="demo-kicker">Sample · Insights</p><h4>Spending by day</h4>
+                            <div class="demo-bars" aria-hidden="true"><i style="--height:35%"></i><i style="--height:48%"></i><i style="--height:40%"></i><i style="--height:75%"></i><i style="--height:58%"></i><i style="--height:72%"></i><i style="--height:61%"></i></div>
+                            <p class="demo-kicker">Seven days of meal spending</p>
+                        </article>
+                    </div>
+                </article>
+
+                <div class="landing-feature-grid">
+                    <article class="landing-card">
+                        <div class="landing-card-copy" data-reveal>
+                            <span class="landing-chip landing-chip-blue">Records</span>
+                            <h3>Take a copy with you.</h3>
+                            <p>Keep an export of your full history, or print a single view to review your totals.</p>
+                        </div>
+                        <div class="landing-stage">
+                            <div class="stage-box">
+                                <h4>Monthly credit statement</h4>
+                                <p class="demo-kicker">Sample report · Plain text</p>
+                                <div class="demo-ledger"><div><span>Spent</span><strong>₹1,800</strong></div><div><span>Remaining</span><strong>₹4,200</strong></div></div>
+                                <a class="landing-button landing-button-outline stage-button" id="downloadSample" download="unmessify-sample-summary.txt" href="data:text/plain;charset=utf-8,Unmessify%20%E2%80%94%20Sample%20credit%20statement%0AMonthly%20credits%3A%20%E2%82%B96%2C000%0ASpent%3A%20%E2%82%B91%2C800%0ARemaining%3A%20%E2%82%B94%2C200%0ADays%20left%3A%2021%0ADaily%20allowance%3A%20%E2%82%B9200%0A"><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg>Download sample</a>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="landing-card">
+                        <div class="landing-card-copy" data-reveal>
+                            <span class="landing-chip landing-chip-green">Views</span>
+                            <h3>A dashboard or a statement.</h3>
+                            <p>Check the dashboard during the day. Use the print view when you want a clean record.</p>
+                        </div>
+                        <div class="landing-stage landing-view-stage">
+                            <div class="landing-segment" role="group" aria-label="Statement preview">
+                                <button type="button" data-statement-view="summary" aria-controls="statementPreview" aria-pressed="true">Dashboard</button>
+                                <button type="button" data-statement-view="paper" aria-controls="statementPreview" aria-pressed="false">Print view</button>
+                            </div>
+                            <div class="stage-box statement-preview" id="statementPreview">
+                                <p class="demo-kicker" id="statementLabel">Sample dashboard</p>
+                                <h4>Credit balance <strong>₹4,200</strong></h4>
+                                <div class="demo-meter" aria-hidden="true"><i style="--progress:30%"></i></div>
+                                <div class="demo-ledger"><div><span>Remaining out of ₹6,000</span><strong>70%</strong></div></div>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="landing-card">
+                        <div class="landing-card-copy" data-reveal>
+                            <span class="landing-chip landing-chip-orange">Expenses</span>
+                            <h3>Build a record as you go.</h3>
+                            <p>Find a past meal, make a correction, or log the same order again from your history.</p>
+                        </div>
+                        <div class="landing-stage">
+                            <div class="stage-box">
+                                <h4>Recent meals</h4>
+                                <div class="demo-ledger stage-meals">
+                                    <div><span><svg class="icon" aria-hidden="true"><use href="#icon-fork"></use></svg> Lunch · Mess thali</span><strong>₹95</strong></div>
+                                    <div><span><svg class="icon" aria-hidden="true"><use href="#icon-fork"></use></svg> Breakfast · Poha</span><strong>₹45</strong></div>
+                                </div>
+                                <a class="stage-link" href="#expenses" data-open-workspace>Open expense history <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="landing-card">
+                        <div class="landing-card-copy" data-reveal>
+                            <span class="landing-chip landing-chip-purple">Forecast</span>
+                            <h3>Try a spend before you log it.</h3>
+                            <p>Test a higher cost against your remaining balance before you decide what to order.</p>
+                        </div>
+                        <div class="landing-stage">
+                            <div class="stage-box">
+                                <h4>After a ₹300 expense</h4>
+                                <div class="demo-ledger"><div><span>Balance before</span><strong>₹4,200</strong></div><div><span>Balance after</span><strong>₹3,900</strong></div></div>
+                                <a class="stage-link" href="#app" data-try-forecast>Try the sample simulator <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="landing-section landing-section-narrow" id="templates" aria-labelledby="plansTitle" tabindex="-1">
+                <div class="landing-section-heading" data-reveal>
+                    <h2 id="plansTitle">Start with a credit plan.</h2>
+                    <p>Choose a monthly allowance. You can set the exact amount and dates in Settings.</p>
+                </div>
+                <div class="landing-plan-card">
+                    <div class="landing-plan-list" role="group" aria-label="Credit plan presets">
+                        <button type="button" data-plan="6000" aria-pressed="true"><strong>Standard plan</strong><span>₹6,000 per cycle</span></button>
+                        <button type="button" data-plan="4500" aria-pressed="false"><strong>Tight budget</strong><span>₹4,500 per cycle</span></button>
+                        <button type="button" data-plan="7500" aria-pressed="false"><strong>Flexible plan</strong><span>₹7,500 per cycle</span></button>
+                    </div>
+                    <div class="landing-plan-preview">
+                        <article class="mini-sheet landing-plan-sheet" aria-live="polite">
+                            <p class="demo-kicker">Unmessify / Plan preview</p>
+                            <h3 id="planTitlePreview">Standard plan</h3>
+                            <div class="demo-ledger"><div><span>Starting credits</span><strong id="planCreditPreview">₹6,000</strong></div><div><span>Illustrative cycle</span><strong>30 days</strong></div></div>
+                            <p class="mini-total" id="planDailyPreview">₹200</p>
+                            <p class="demo-kicker">Average starting allowance per day</p>
+                        </article>
+                        <button type="button" class="landing-button landing-button-dark" id="usePlanButton">Use this plan <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="landing-section landing-section-narrow landing-privacy" id="privacy" aria-labelledby="privacyTitle" tabindex="-1">
+                <div>
+                    <h2 id="privacyTitle" data-reveal>Your records.<br><em>Your device.</em></h2>
+                    <p>Unmessify stores your plan, preferences, and expenses in this browser. Make a backup before clearing browser data or switching devices.</p>
+                    <div class="landing-actions">
+                        <a class="landing-button landing-button-white" href="https://github.com/devxnshsharma/UnMessify"><svg class="icon" aria-hidden="true"><use href="#icon-github"></use></svg>View on GitHub</a>
+                        <a class="landing-button landing-button-outline" href="#questions">Read the FAQ</a>
+                    </div>
+                </div>
+                <div class="privacy-notes">
+                    <div><span class="landing-glyph orange" aria-hidden="true"><svg class="icon"><use href="#icon-download"></use></svg></span><div><h3>Export and restore</h3><p>Download a JSON backup in Settings and import it on another device.</p></div></div>
+                    <div><span class="landing-glyph purple" aria-hidden="true"><svg class="icon"><use href="#icon-lock"></use></svg></span><div><h3>Start without signing up</h3><p>Set your credits and food preference to open your workspace.</p></div></div>
+                </div>
+            </section>
+
+            <section class="landing-section landing-section-narrow landing-questions" id="questions" aria-labelledby="questionsTitle" tabindex="-1">
+                <div class="landing-section-heading" data-reveal><h2 id="questionsTitle">Questions</h2><p>How your plan, expenses, and backups work.</p></div>
+                <div class="landing-faq">
+                    <details><summary>What counts as a mess expense?</summary><p>Log anything deducted from your campus mess credits. Choose a meal type, enter the amount, and add an optional note.</p></details>
+                    <details><summary>Can I change my credit amount or cycle?</summary><p>Yes. Update the amount, start date, or cycle length in Settings. Your saved expenses stay in your history.</p></details>
+                    <details><summary>Where is my data stored?</summary><p>Your plan and expenses are saved in your browser. Use Export data in Settings to keep a backup or move your records to another device.</p></details>
+                    <details><summary>How is the daily allowance calculated?</summary><p>The tracker uses your current balance and the days left in your cycle. Insights show what may happen if you keep spending at your recent pace.</p></details>
+                </div>
+            </section>
+
+            <section class="landing-section landing-section-narrow landing-cta" aria-labelledby="landingCtaTitle">
+                <div class="landing-icon-dock" aria-hidden="true">
+                    <img src="assets/unmessify-logo.png" alt="" width="37" height="37">
+                    <span class="landing-glyph purple"><svg class="icon"><use href="#icon-overview"></use></svg></span>
+                    <span class="landing-glyph orange"><svg class="icon"><use href="#icon-receipt"></use></svg></span>
+                    <span class="landing-glyph green"><svg class="icon"><use href="#icon-insights"></use></svg></span>
+                </div>
+                <h2 id="landingCtaTitle" data-reveal>Plan for your next meal.</h2>
+                <p>Set your credits and see what you can spend today.</p>
+                <a class="landing-button landing-button-dark" href="#overview" data-open-workspace><span data-start-label>Get started</span><svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+            </section>
+
+            <footer class="landing-footer">
+                <div class="landing-footer-inner">
+                    <div><a class="landing-footer-brand" href="#home"><img src="assets/unmessify-logo.png" alt="" width="35" height="35">Unmessify</a><p>Mess credit tracker for campus dining.</p></div>
+                    <div><h2>Product</h2><a href="#features">Features</a><a href="#app">Preview</a><a href="#templates">Templates</a></div>
+                    <div><h2>Workspace</h2><a href="#overview" data-open-workspace>Overview</a><a href="#expenses" data-open-workspace>Expenses</a><a href="#insights" data-open-workspace>Insights</a></div>
+                    <div><h2>Resources</h2><a href="#questions">Questions</a><a href="#privacy">Privacy</a><a href="https://github.com/devxnshsharma/UnMessify">GitHub</a></div>
+                </div>
+                <p class="landing-footer-word" aria-hidden="true" data-reveal>Unmessify</p>
+            </footer>
+        </div>
+
+        <dialog class="dialog setup-dialog" id="authScreen" aria-labelledby="onboardingTitle">
+            <div class="setup-heading">
+                <img class="setup-logo" src="assets/unmessify-logo.png" alt="" width="44" height="44">
+                <button class="icon-button" id="closeSetupButton" type="button" aria-label="Close setup"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
             </div>
-        </section>
+            <h2 id="onboardingTitle">Set up your mess credits</h2>
+            <p class="setup-description">Set your starting balance to see what you can spend today.</p>
+            <form id="quickSetupForm" class="stack-form">
+                <div class="form-group">
+                    <label for="userName" class="form-label">Name <span class="muted">(optional)</span></label>
+                    <input type="text" id="userName" name="userName" class="form-input" autocomplete="given-name" placeholder="Your first name">
+                </div>
+                <div class="form-group">
+                    <label for="quickCredits" class="form-label">Monthly credits (₹)</label>
+                    <input type="number" id="quickCredits" class="form-input" value="6000" min="3000" max="10000" step="0.01" aria-describedby="quickCreditsHint" required>
+                    <span class="form-hint" id="quickCreditsHint">Enter ₹3,000 to ₹10,000.</span>
+                </div>
+                <fieldset class="form-group">
+                    <legend class="form-label">Food preference</legend>
+                    <div class="radio-group">
+                        <label class="radio-label"><input type="radio" name="quickVeg" value="false" checked><span>Non-vegetarian</span></label>
+                        <label class="radio-label"><input type="radio" name="quickVeg" value="true"><span>Vegetarian</span></label>
+                    </div>
+                </fieldset>
+                <p class="form-error" id="setupSaveError" role="alert"></p>
+                <button type="submit" class="btn btn-primary btn-wide" id="quickStartBtn">Start tracking <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></button>
+            </form>
+            <p class="device-note"><svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg> Your data stays in this browser.</p>
+        </dialog>
 
         <div id="workspace" class="hidden">
             <section id="overview" class="workspace-view" aria-labelledby="overviewHeading">
@@ -89,6 +452,11 @@
                     </div>
                     <div class="cycle-label"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg><span id="cycleLabel"></span></div>
                 </div>
+                <section class="overview-recommendation" aria-labelledby="recommendationHeading">
+                    <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#icon-insights"></use></svg></span>
+                    <div><h2 id="recommendationHeading">Recommendation</h2><p id="overviewAdvice"></p></div>
+                    <a class="text-link" id="recommendationLink" href="#insights"><span>View insights</span><svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+                </section>
                 <div class="summary-grid">
                     <section class="balance-ticket" aria-labelledby="balanceHeading">
                         <div class="ticket-top">
@@ -98,9 +466,6 @@
                         <div class="ticket-balance" id="statusStrip">
                             <strong class="balance-value" id="remainingCredits">₹0</strong>
                             <span>available this cycle</span>
-                        </div>
-                        <div class="ticket-dial" id="balanceDial" aria-hidden="true">
-                            <strong id="balanceDialPercent">0%</strong><span>used</span>
                         </div>
                         <div class="ticket-foot">
                             <div class="ticket-metric"><span>Credits spent</span><strong id="spentCredits">₹0</strong></div>
@@ -195,13 +560,25 @@
                 </div>
             </section>
 
-            <section id="expenses" class="workspace-view hidden" aria-labelledby="expensesHeading">
-                <div class="page-heading">
-                    <div><h1 id="expensesHeading" tabindex="-1">Expenses</h1><p>Every meal you’ve logged in this plan.</p></div>
-                    <span class="cycle-label" id="expenseCount" role="status">0 entries</span>
+            <section id="expenses" class="workspace-view tracker-sheet hidden" aria-labelledby="expensesHeading">
+                <div class="page-heading tracker-heading expense-heading">
+                    <div><h1 id="expensesHeading" tabindex="-1">Expenses</h1><p>Find, correct, or log a meal again.</p></div>
+                    <div class="ledger-summary">
+                        <p class="ledger-total" id="expenseLedgerTotal" role="status">Total shown <strong>₹0</strong></p>
+                        <span class="cycle-label" id="expenseCount" role="status">0 entries</span>
+                    </div>
                 </div>
-                <div class="surface ledger-panel">
+                <div class="surface ledger-panel" aria-label="Meal history">
                     <div class="ledger-toolbar hidden" id="ledgerToolbar">
+                        <div class="ledger-search">
+                            <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+                            <input type="search" id="expenseSearch" class="form-input" aria-label="Search expenses"
+                                aria-controls="expensesList" placeholder="Search meals" autocomplete="off">
+                        </div>
+                        <select class="form-select ledger-dates" id="expenseDates" aria-label="Expense dates">
+                            <option value="all">All dates</option>
+                            <option value="cycle">Current cycle</option>
+                        </select>
                         <div class="ledger-filters" id="mealFilters" role="group" aria-label="Filter by meal">
                             <button type="button" data-meal-filter="" aria-pressed="true">All meals</button>
                             <button type="button" data-meal-filter="breakfast" aria-pressed="false">Breakfast</button>
@@ -209,11 +586,6 @@
                             <button type="button" data-meal-filter="snacks" aria-pressed="false">Snacks</button>
                             <button type="button" data-meal-filter="dinner" aria-pressed="false">Dinner</button>
                             <button type="button" data-meal-filter="other" aria-pressed="false">Other</button>
-                        </div>
-                        <div class="ledger-search">
-                            <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
-                            <input type="search" id="expenseSearch" class="form-input" aria-label="Search expenses"
-                                aria-controls="expensesList" placeholder="Search notes or categories" autocomplete="off">
                         </div>
                     </div>
                     <ul class="expenses-list" id="expensesList" aria-label="All expense entries"></ul>
@@ -226,60 +598,30 @@
                     <div class="ledger-empty hidden" id="expensesNoResults">
                         <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg></span>
                         <h2>No matching expenses</h2>
-                        <p>Try another search or show all meals.</p>
+                        <p>Try another search or clear the meal and date filters.</p>
                         <button class="btn btn-secondary" type="button" id="clearExpenseFilters">Clear filters</button>
                     </div>
                 </div>
             </section>
 
-            <section id="insights" class="workspace-view hidden" aria-labelledby="insightsHeading">
-                <div class="page-heading">
+            <section id="insights" class="workspace-view tracker-sheet hidden" aria-labelledby="insightsHeading">
+                <div class="page-heading tracker-heading">
                     <div><h1 id="insightsHeading" tabindex="-1">Insights</h1><p>See where your credits go and plan the days ahead.</p></div>
                 </div>
                 <section class="advice-section" aria-labelledby="adviceHeading">
-                    <h2 class="insight-heading" id="adviceHeading">Recommendations</h2>
+                    <h2 class="insight-heading" id="adviceHeading" data-reveal>Recommendations</h2>
                     <div class="advice-container" id="adviceContainer">
                         <div class="advice-empty glass-card" id="adviceEmpty">
                             <p>Log expenses to get recommendations based on your spending.</p>
                         </div>
                     </div>
                 </section>
-                <div class="insight-grid">
-                    <div class="chart-card glass-card">
-                        <div class="chart-header">
-                            <h2 class="chart-title">Daily spending</h2>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="dailySpendChart" role="img" aria-label="Daily spending compared with the daily limit"></canvas>
-                        </div>
-                        <div class="chart-empty hidden" id="dailyChartEmpty">
-                            <span class="empty-text">Log an expense to see your daily spending.</span>
-                        </div>
-                    </div>
-                    <div class="chart-card glass-card">
-                        <div class="chart-header">
-                            <h2 class="chart-title">Spending by category</h2>
-                        </div>
-                        <div class="chart-container chart-container-donut">
-                            <canvas id="categoryChart" role="img" aria-label="Breakdown of spending by item category"></canvas>
-                        </div>
-                        <div class="chart-empty hidden" id="categoryChartEmpty">
-                            <span class="empty-text">Log an expense to see where credits go.</span>
-                        </div>
-                    </div>
-                    <div class="chart-card glass-card">
-                        <div class="chart-header">
-                            <h2 class="chart-title">Credit balance over time</h2>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="depletionChart" role="img" aria-label="Remaining and expected credit balances over the cycle"></canvas>
-                        </div>
-                        <div class="chart-empty hidden" id="depletionChartEmpty">Log an expense to see how your balance changes.</div>
-                    </div>
-                    <div class="insight-stack">
+                <section class="insight-section" aria-labelledby="planningHeading">
+                    <h2 class="insight-heading" id="planningHeading" data-reveal>Plan ahead</h2>
+                    <div class="insight-planning">
                         <div class="forecast-card glass-card" id="forecastCard">
                             <div class="forecast-header">
-                                <h2 class="forecast-title">Next three days</h2>
+                                <h3 class="forecast-title">Next three days</h3>
                             </div>
                             <p class="muted forecast-empty hidden" id="forecastEmpty">Log an expense to see a forecast based on your spending.</p>
                             <div class="forecast-body" id="forecastBody">
@@ -302,11 +644,11 @@
                         </div>
                         <div class="simulator-card glass-card" id="simulatorCard">
                             <div class="simulator-header">
-                                <h2 class="simulator-title">Try a spend</h2>
+                                <h3 class="simulator-title">Try a spend</h3>
                             </div>
                             <div class="simulator-body">
                                 <p class="muted">See how tomorrow’s spending could change your outlook.</p>
-                            <div class="simulator-buttons">
+                                <div class="simulator-buttons">
                                     <button type="button" class="sim-btn" aria-pressed="false" data-amount="200">₹200</button>
                                     <button type="button" class="sim-btn" aria-pressed="false" data-amount="300">₹300</button>
                                     <button type="button" class="sim-btn" aria-pressed="false" data-amount="400">₹400</button>
@@ -326,12 +668,48 @@
                             </div>
                         </div>
                     </div>
-                </div>
-                <h2 class="insight-heading">Budget and habits</h2>
-                <div class="habit-grid">
+                </section>
+                <section class="insight-section" aria-labelledby="spendingHeading">
+                    <h2 class="insight-heading" id="spendingHeading" data-reveal>Spending and balance</h2>
+                    <div class="insight-charts">
+                        <div class="chart-card glass-card" data-reveal>
+                            <div class="chart-header">
+                                <h3 class="chart-title">Daily spending</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="dailySpendChart" role="img" aria-label="Daily spending compared with the daily limit"></canvas>
+                            </div>
+                            <div class="chart-empty hidden" id="dailyChartEmpty">
+                                <span class="empty-text">Log an expense to see your daily spending.</span>
+                            </div>
+                        </div>
+                        <div class="chart-card glass-card" data-reveal>
+                            <div class="chart-header">
+                                <h3 class="chart-title">Spending by category</h3>
+                            </div>
+                            <div class="chart-container chart-container-donut">
+                                <canvas id="categoryChart" role="img" aria-label="Breakdown of spending by item category"></canvas>
+                            </div>
+                            <div class="chart-empty hidden" id="categoryChartEmpty">
+                                <span class="empty-text">Log an expense to see where credits go.</span>
+                            </div>
+                        </div>
+                        <div class="chart-card chart-card-wide glass-card" data-reveal>
+                            <div class="chart-header">
+                                <h3 class="chart-title">Credit balance over time</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="depletionChart" role="img" aria-label="Remaining and expected credit balances over the cycle"></canvas>
+                            </div>
+                            <div class="chart-empty hidden" id="depletionChartEmpty">Log an expense to see how your balance changes.</div>
+                        </div>
+                    </div>
+                </section>
+                <h2 class="insight-heading" id="habitsHeading" data-reveal>Budget and habits</h2>
+                <div class="habit-grid" role="group" aria-labelledby="habitsHeading">
                     <div class="metric-card glass-card">
                         <div class="metric-header">
-                            <h2 class="metric-title">Daily spending pace</h2>
+                            <h3 class="metric-title">Daily spending pace</h3>
                         </div>
                         <div class="metric-body">
                             <div class="burn-rate-display">
@@ -353,7 +731,7 @@
                     </div>
                     <div class="health-card" id="healthCard">
                         <div class="health-header">
-                            <h2 class="health-title">Budget health</h2>
+                            <h3 class="health-title">Budget health</h3>
                         </div>
                         <div class="health-body">
                             <div class="health-meter">
@@ -368,7 +746,7 @@
                     </div>
                     <div class="streak-card glass-card" id="streakCard">
                         <div class="streak-header">
-                            <h2 class="streak-title">Days under budget</h2>
+                            <h3 class="streak-title">Days under budget</h3>
                         </div>
                         <div class="streak-body">
                             <div class="streak-counter">
@@ -386,7 +764,7 @@
                     </div>
                     <div class="quick-stats-card" id="quickStatsCard">
                         <div class="quick-stats-header">
-                            <h2 class="quick-stats-title">Spending summary</h2>
+                            <h3 class="quick-stats-title">Spending summary</h3>
                         </div>
                         <div class="quick-stats-body">
                             <div class="quick-stat-item">
@@ -405,7 +783,7 @@
                     </div>
                     <div class="meal-insights-card" id="mealInsightsCard">
                         <div class="meal-insights-header">
-                            <h2 class="meal-insights-title">Meal habits</h2>
+                            <h3 class="meal-insights-title">Meal habits</h3>
                         </div>
                         <div class="meal-insights-body">
                             <div class="meal-insight-item">
@@ -430,7 +808,7 @@
                     </div>
                     <div class="rules-card glass-card hidden" id="rulesCard">
                         <div class="rules-header">
-                            <h2 class="rules-title">Your spending patterns</h2>
+                            <h3 class="rules-title">Your spending patterns</h3>
                         </div>
                         <ul class="rules-list" id="rulesList">
 
@@ -438,7 +816,7 @@
                     </div>
                     <div class="rules-card glass-card hidden" id="narrativeCard">
                         <div class="rules-header">
-                            <h2 class="rules-title">This cycle in review</h2>
+                            <h3 class="rules-title">This cycle in review</h3>
                         </div>
                         <div id="narrativeBody">
 
@@ -447,13 +825,13 @@
                 </div>
             </section>
 
-            <section id="settings" class="workspace-view hidden" aria-labelledby="settingsHeading">
-                <div class="page-heading">
+            <section id="settings" class="workspace-view tracker-sheet hidden" aria-labelledby="settingsHeading">
+                <div class="page-heading tracker-heading">
                     <div><h1 id="settingsHeading" tabindex="-1">Settings</h1><p>Manage your credit plan, spending preferences, and saved data.</p></div>
                 </div>
                 <div class="settings-grid">
-                    <form id="setupForm" class="stack-form surface settings-card" novalidate>
-                        <h2 class="form-title">Credit plan</h2>
+                    <form id="setupForm" class="stack-form surface settings-card" aria-labelledby="creditPlanHeading" novalidate>
+                        <h2 class="form-title" id="creditPlanHeading">Credit plan</h2>
 
                         <div class="form-group">
                             <label for="monthlyCredits" class="form-label">Total credits (₹)</label>
@@ -504,8 +882,21 @@
                             <button type="submit" class="btn btn-primary">Save credit plan</button>
                         </div>
                     </form>
-                    <form id="preferencesForm" class="stack-form surface settings-card" novalidate>
-                        <h2 class="form-title">Spending preferences</h2>
+                    <section class="plan-preview" aria-labelledby="planPreviewHeading">
+                        <div class="plan-preview-paper">
+                            <div class="plan-preview-heading">
+                                <h2 id="planPreviewHeading">Cycle preview</h2>
+                                <svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg>
+                            </div>
+                            <dl class="plan-preview-values" id="cyclePreviewValues">
+                                <div><dt>Cycle dates</dt><dd id="cyclePreviewDates"></dd></div>
+                                <div><dt>Average before spending</dt><dd id="cyclePreviewAverage"></dd></div>
+                            </dl>
+                            <p id="cyclePreviewEmpty" hidden>Enter a valid credit amount, cycle length, and start date to preview your plan.</p>
+                        </div>
+                    </section>
+                    <form id="preferencesForm" class="stack-form surface settings-card" aria-labelledby="spendingPreferencesHeading" novalidate>
+                        <h2 class="form-title" id="spendingPreferencesHeading">Spending preferences</h2>
 
                         <div class="form-group">
                             <label for="riskTolerance" class="form-label">Risk tolerance</label>
@@ -520,9 +911,9 @@
                         <div class="form-group">
                             <label for="maxSpendPerDay" class="form-label">Daily spending cap (₹)</label>
                             <input type="number" id="maxSpendPerDay" name="maxSpendPerDay" class="form-input"
-                                placeholder="Optional">
+                                placeholder="Optional" min="1" step="0.01">
                             <span class="form-hint">Leave empty for automatic calculation</span>
-                            <span class="form-error" id="maxSpendError"></span>
+                            <span class="form-error" id="maxSpendPerDayError"></span>
                         </div>
 
                         <fieldset class="form-group">
@@ -555,6 +946,8 @@
                                     <span>% used</span>
                                 </div>
                             </div>
+                            <span class="form-error" id="warningThresholdError"></span>
+                            <span class="form-error" id="dangerThresholdError"></span>
                         </fieldset>
 
                         <div class="safe-limit-preview glass-card-inner">
@@ -568,16 +961,21 @@
                     </form>
                 </div>
                 <section class="surface data-actions" aria-labelledby="dataHeading">
-                    <div><h2 id="dataHeading">Saved data</h2><p class="muted">Download a backup or restore a previous export.</p></div>
+                    <div data-reveal><h2 id="dataHeading">Saved data</h2><p class="muted">Download a backup or restore a previous export.</p></div>
                     <div class="action-buttons">
-                        <button class="btn btn-secondary" id="exportDataBtn" type="button">Export data</button>
-                        <button class="btn btn-secondary" id="importDataBtn" type="button">Import data</button>
+                        <button class="btn btn-secondary" id="exportDataBtn" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg>Export data</button>
+                        <button class="btn btn-secondary" id="importDataBtn" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg>Import data</button>
                         <input type="file" id="importDataInput" accept=".json,application/json" hidden>
                         <button class="btn btn-danger" id="clearDataBtn" type="button">Clear all data</button>
                     </div>
                 </section>
             </section>
             <footer class="workspace-footer"><svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg> Saved on this device</footer>
+            <div class="workspace-tools" role="group" aria-label="Quick actions">
+                <button class="btn btn-primary" id="logExpenseButton" type="button" data-log-expense><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>Log expense</button>
+                <button class="btn" type="button" id="findExpenseButton"><svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>Find expense</button>
+                <button class="icon-button" type="button" id="printViewButton" aria-label="Print view" title="Print view"><svg class="icon" aria-hidden="true"><use href="#icon-print"></use></svg></button>
+            </div>
         </div>
     </main>
 
@@ -590,7 +988,10 @@
             </div>
             <time class="expense-date"></time>
             <strong class="expense-cost"></strong>
-            <button class="icon-button expense-delete" type="button" title="Delete expense"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg></button>
+            <div class="expense-actions">
+                <button class="icon-button expense-edit" data-expense-action="edit" type="button" title="Edit expense"><svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg></button>
+                <button class="icon-button expense-delete" data-expense-action="delete" type="button" title="Delete expense"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg></button>
+            </div>
         </li>
     </template>
 
@@ -603,7 +1004,7 @@
         <form id="expenseForm" class="stack-form" novalidate>
             <div class="form-group">
                 <label for="cost" class="form-label">Total paid (₹)</label>
-                <input type="number" id="cost" name="cost" class="form-input cost-input" placeholder="0" min="1" max="2000" step="any" inputmode="decimal" autofocus required>
+                <input type="number" id="cost" name="cost" class="form-input cost-input" placeholder="0" min="0.01" max="2000" step="0.01" inputmode="decimal" autofocus required>
                 <span class="form-error" id="costError" aria-live="polite"></span>
             </div>
             <div class="form-row">
@@ -645,7 +1046,11 @@
                 <label for="notes" class="form-label">Note <span class="muted">(optional)</span></label>
                 <input type="text" id="notes" name="notes" class="form-input" placeholder="e.g. Biryani with friends">
             </div>
-            <div class="form-actions"><button type="submit" class="btn btn-primary btn-wide">Save expense</button></div>
+            <p class="form-error" id="expenseSaveError" role="alert"></p>
+            <div class="expense-form-actions">
+                <button type="button" class="btn btn-secondary hidden" id="repeatExpenseButton"><svg class="icon" aria-hidden="true"><use href="#icon-repeat"></use></svg>Log again</button>
+                <button type="submit" class="btn btn-primary" id="saveExpenseButton">Save expense</button>
+            </div>
         </form>
     </dialog>
 
