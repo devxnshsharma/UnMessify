@@ -1609,6 +1609,7 @@ class UnmessifyApp {
 
     render(focusHeading = false) {
         const showWorkspace = Boolean(this.profile) && this.isWorkspaceRoute();
+        document.getElementById('workspace').hidden = !showWorkspace;
         document.getElementById('landingPage').classList.toggle('hidden', showWorkspace);
         ['workspace', 'workspaceHeader', 'mainNav'].forEach(id => {
             document.getElementById(id).classList.toggle('hidden', !showWorkspace);
