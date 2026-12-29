@@ -457,3 +457,16 @@ body:has(#landingPage:not(.hidden)) .main-container {
 @media print {
     .landing-nav, .landing-cta, .landing-footer { display: none; }
 }
+
+.privacy-document {
+    min-height: 0;
+    margin-top: 20px;
+    padding: clamp(23px, 5vw, 54px);
+}
+.privacy-document h1 { font-family: var(--display); }
+.privacy-document h2 { margin-top: 24px; }
+.privacy-document p {
+    max-width: 64ch;
+    margin-top: 8px;
+    color: var(--muted);
+}
